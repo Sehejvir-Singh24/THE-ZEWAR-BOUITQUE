@@ -1,17 +1,44 @@
-const API = (window.BACKEND_URL || '') + '/api';
+const API = '/api';
 let chartInstance;
 
-window.login = function() {
-    // SECURITY WARNING: Frontend password validation is insecure. For a public portfolio, we use 'demo'.
-    const val = document.getElementById('admin-password').value.trim();
-    if (val === 'zewar123' || val === 'demo') {
-        document.getElementById('login-screen').style.display = 'none';
-        document.getElementById('admin-dashboard').style.display = 'flex';
-        initDashboard();
-    } else {
-        document.getElementById('login-error').style.display = 'block';
-    }
+function showAdmin(signedIn) {
+    document.getElementById('login-screen').style.display = signedIn ? 'none' : '';
+    document.getElementById('admin-dashboard').style.display = signedIn ? 'flex' : 'none';
 }
+
+async function adminFetch(url, options = {}) {
+    const headers = new Headers(options.headers);
+    headers.set('X-Zewar-Admin', '1');
+    const response = await fetch(url, { ...options, headers });
+    if (response.status === 401) showAdmin(false);
+    return response;
+}
+
+window.login = async function() {
+    const input = document.getElementById('admin-password');
+    const error = document.getElementById('login-error');
+    error.style.display = 'none';
+    try {
+        const response = await adminFetch(API + '/admin/session', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ password: input.value })
+        });
+        if (!response.ok) throw new Error((await response.json()).message);
+        input.value = '';
+        showAdmin(true);
+        initDashboard();
+    } catch (err) {
+        error.textContent = err.message || 'Could not sign in.';
+        error.style.display = 'block';
+    }
+};
+
+adminFetch(API + '/admin/session').then(response => {
+    if (response.ok) {
+        showAdmin(true);
+        initDashboard();
+    }
+}).catch(() => {});
 
 window.toggleSidebar = function() {
     const sidebar = document.querySelector('.sidebar');
@@ -141,8 +168,61 @@ async function loadProducts() {
                 </td>
             </tr>
         `).join('');
+        await refreshInstagramStatus();
     } catch(err) { console.error("Could not load products", err); }
 }
+
+async function refreshInstagramStatus() {
+    const rows = [...document.querySelectorAll('#products-tbody tr')];
+    if (!rows.length) return;
+    const response = await adminFetch(API + '/admin/instagram');
+    if (!response.ok) return;
+    const jobs = await response.json();
+    const labels = { pending: 'Pending', published: 'Published', failed: 'Failed', reconnect: 'Needs reconnection' };
+    rows.forEach((row, index) => {
+        const product = currentProducts[currentProducts.length - 1 - index];
+        const job = jobs[product?.id];
+        if (!job || !row.isConnected) return;
+        row.querySelector('.instagram-status')?.remove();
+        const detail = document.createElement('div');
+        detail.className = 'instagram-status';
+        detail.textContent = 'Instagram: ' + labels[job.state] + (job.message ? ' — ' + job.message : '');
+        if (job.permalink && /^https:\/\/(www\.)?instagram\.com\//.test(job.permalink)) {
+            const link = document.createElement('a');
+            link.href = job.permalink;
+            link.textContent = ' View post';
+            link.target = '_blank';
+            link.rel = 'noopener';
+            detail.append(link);
+        }
+        if (job.retry) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = job.checkOnly ? 'Check Instagram' : 'Retry Instagram';
+            button.onclick = async () => {
+                button.disabled = true;
+                try {
+                    const result = await adminFetch(API + '/admin/instagram/' + encodeURIComponent(product.id) + '/retry', { method: 'POST' });
+                    if (!result.ok) throw new Error((await result.json()).message);
+                    await refreshInstagramStatus();
+                } catch (error) {
+                    alert(error.message);
+                } finally {
+                    button.disabled = false;
+                }
+            };
+            detail.append(' ', button);
+        }
+        row.cells[1].append(detail);
+    });
+}
+
+setInterval(() => {
+    if (document.getElementById('admin-dashboard').style.display === 'flex' &&
+        document.getElementById('tab-products').classList.contains('active') && !document.hidden) {
+        refreshInstagramStatus().catch(() => {});
+    }
+}, 10000);
 
 async function loadOrders() {
     try {
@@ -218,6 +298,16 @@ async function loadPromos() {
 }
 
 // Submissions
+const instagramCheckbox = document.getElementById('p-instagram');
+const descriptionInput = document.getElementById('p-desc');
+function updateInstagramPreview() {
+    const preview = document.getElementById('instagram-caption-preview');
+    preview.hidden = !instagramCheckbox.checked;
+    document.getElementById('instagram-caption-text').textContent = descriptionInput.value || 'Enter a product description.';
+}
+instagramCheckbox.addEventListener('change', updateInstagramPreview);
+descriptionInput.addEventListener('input', updateInstagramPreview);
+
 document.getElementById('add-product-form').onsubmit = async (e) => {
     e.preventDefault();
     const btn = e.target.querySelector('button'); btn.textContent = 'Saving...'; btn.disabled = true;
@@ -231,9 +321,11 @@ document.getElementById('add-product-form').onsubmit = async (e) => {
     for(let i=0; i<files.length; i++) fd.append('images', files[i]);
 
     try {
-        await fetch(`${API}/products`, { method: 'POST', body: fd });
+        fd.append('postToInstagram', String(instagramCheckbox.checked));
+        const res = await adminFetch(`${API}/products`, { method: 'POST', body: fd });
+        if (!res.ok) throw new Error('Could not save this product.');
         document.getElementById('product-modal').style.display='none';
-        e.target.reset(); btn.textContent = 'Save Product into Inventory'; btn.disabled = false;
+        e.target.reset(); updateInstagramPreview(); btn.textContent = 'Save Product into Inventory'; btn.disabled = false;
         loadProducts();
         initDashboard(); // Update low stock etc
     } catch(err) {
@@ -273,7 +365,7 @@ window.openEditProduct = function(id) {
 window.deleteProductImage = async function(productId, imageUrl) {
     if(!confirm('Are you sure you want to remove this image?')) return;
     try {
-        const res = await fetch(`${API}/products/${productId}/image`, {
+        const res = await adminFetch(`${API}/products/${productId}/image`, {
             method: 'DELETE',
             headers: {'Content-Type': 'application/json'},
             body: JSON.stringify({ image: imageUrl })
@@ -315,7 +407,7 @@ document.getElementById('edit-product-form').onsubmit = async (e) => {
     for(let i=0; i<files.length; i++) fd.append('images', files[i]);
 
     try {
-        const res = await fetch(`${API}/products/${id}`, {
+        const res = await adminFetch(`${API}/products/${id}`, {
             method: 'PUT',
             body: fd
         });
@@ -345,7 +437,17 @@ document.getElementById('add-promo-form').onsubmit = async (e) => {
     loadPromos();
 };
 
-window.deleteProduct = async (id) => { if(confirm('Delete product?')) { await fetch(`${API}/products/${id}`,{method:'DELETE'}); loadProducts(); initDashboard();} };
+window.deleteProduct = async (id) => {
+    if (!confirm('Delete product?')) return;
+    try {
+        const response = await adminFetch(`${API}/products/${id}`, { method: 'DELETE' });
+        if (!response.ok) throw new Error((await response.json()).message);
+        loadProducts();
+        initDashboard();
+    } catch (error) {
+        alert(error.message);
+    }
+};
 window.deletePromo = async (id) => { if(confirm('Delete promo?')) { await fetch(`${API}/promotions/${id}`,{method:'DELETE'}); loadPromos(); } };
 
 // Omnichannel POS

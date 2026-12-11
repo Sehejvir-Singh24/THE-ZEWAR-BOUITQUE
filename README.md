@@ -90,6 +90,28 @@ Beyond the AI, Zewar Boutique is a complete e-commerce solution:
 
 ---
 
+## Instagram publishing
+
+1. In the [Meta developer dashboard](https://developers.facebook.com/apps/), configure **Instagram API with Instagram Login** for the boutique's Business or Creator account. Add the account to the app as appropriate and authorize `instagram_business_basic` and `instagram_business_content_publish`. Use Standard Access for an account you own or manage and have added to the app. If Meta requires Advanced Access for your setup, complete App Review before enabling posting. Use the account ID from the Instagram API and a long-lived Instagram user access token from that same app and account. See [Meta's publishing guide](https://developers.facebook.com/docs/instagram-platform/instagram-api-with-instagram-login/content-publishing).
+2. Set the following on **Render**, or in a local ignored `.env` for development. Deploy the Netlify proxy configuration with the admin frontend. For another backend hostname, update the proxy destination in `netlify.toml`.
+
+   | Setting | Value |
+   | --- | --- |
+   | `NODE_ENV` | `production` on Render for HTTPS-only session cookies |
+   | `ADMIN_PASSWORD` | A new unique password, at least 16 characters |
+   | `ADMIN_SESSION_SECRET` | A random secret, at least 32 characters |
+   | `INSTAGRAM_ACCOUNT_ID` | Numeric professional account ID |
+   | `INSTAGRAM_ACCESS_TOKEN` | Authorized Instagram user token |
+   | `INSTAGRAM_API_VERSION` | Supported Graph API version from the Meta app dashboard, including the `v` prefix |
+   | `INSTAGRAM_ENABLED` | Set to `true` when ready to publish |
+
+3. Sign into the admin from the Netlify site. Use a single explicitly selected product for a live smoke test. Check the preview, save, then verify the post and caption on Instagram. Use an isolated MongoDB database with mocked Meta for development. Keep posting disabled on any instance that should not process real jobs.
+4. Refresh or replace the token for the **same account** before expiry. After updating the Render environment, use **Retry Instagram** for affected products. **Check Instagram** only checks a previously attempted publish. If the result stays unknown, confirm it in Instagram before posting manually. A recovered published container can show as published without a link when Meta did not return a media ID.
+
+An eligible product needs 1–5 uploaded Cloudinary images and a nonblank description of at most 2,200 characters. The website still saves products with Instagram validation errors. Background jobs resume when the Render process is running. Adding a product with the checkbox cleared or editing a product does not queue a post.
+
+Run the focused checks with `node --test instagram.test.js`.
+
 ## 🧠 Architecture Overview
 
 If you want to dive deeper into how the database, routing, and AI integration works, check out the [CODEBASE_EXPLAINER.md](./CODEBASE_EXPLAINER.md) included in this repository.

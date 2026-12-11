@@ -14,9 +14,11 @@ const { CloudinaryStorage } = require('multer-storage-cloudinary');
 const crypto = require('crypto');
 const Razorpay = require('razorpay');
 const { GoogleGenerativeAI } = require('@google/generative-ai');
+const { installAdminAuth } = require('./admin-auth');
+const { createJob, startWorker } = require('./instagram');
 
 const app = express();
-const PORT = process.env.PORT || 3000;
+const PORT = Number(process.env.PORT || 3000);
 
 // --- CORS: allow Netlify frontend + local dev ---
 const allowedOrigins = [
@@ -40,11 +42,18 @@ app.use(cors({
 }));
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ limit: '10mb', extended: true }));
-app.use(express.static(__dirname));
+const publicFile = /^\/(?:(?:index|admin|checkout|dashboard|product|shop)\.html|(?:admin|chat-widget|styles)\.css|(?:admin|chat-widget|config|script)\.js)$/;
+const serveStatic = express.static(__dirname);
+app.use((req, res, next) => req.path === '/' || publicFile.test(req.path) ? serveStatic(req, res, next) : next());
+app.use('/images', express.static(path.join(__dirname, 'images')));
+const requireAdmin = installAdminAuth(app);
 
 // --- Connect to MongoDB ---
 mongoose.connect(process.env.MONGODB_URI)
-    .then(() => console.log('✅ Connected to MongoDB Atlas'))
+    .then(() => {
+        console.log('✅ Connected to MongoDB Atlas');
+        startWorker(Product);
+    })
     .catch(err => console.error('❌ MongoDB connection error:', err));
 
 // --- Cloudinary Configuration ---
@@ -70,7 +79,16 @@ const productSchema = new mongoose.Schema({
     id: String, title: String, sku: String, price: Number, costPrice: Number,
     discountPrice: Number, stock: Number, category: String, description: String,
     images: [String], image: String,
-    descriptionEmbedding: [Number]
+    descriptionEmbedding: [Number],
+    instagram: {
+        type: new mongoose.Schema({
+            state: String, caption: String, photos: [String], next: Date, lease: Date,
+            claim: String, message: String, invalid: Boolean, account: String,
+            container: String, publishStarted: Boolean, mediaId: String, permalink: String,
+            attempts: Number, polls: Number
+        }, { _id: false }),
+        select: false
+    }
 }, { strict: false });
 
 const orderSchema = new mongoose.Schema({
@@ -147,7 +165,31 @@ app.get('/api/dashboard', async (req, res) => {
 // Products
 app.get('/api/products', async (req, res) => res.json(await Product.find()));
 
-app.post('/api/products', upload.array('images', 5), async (req, res) => {
+app.get('/api/admin/instagram', requireAdmin, async (req, res) => {
+    const products = await Product.find({ 'instagram.state': { $exists: true } }).select('id instagram').lean();
+    res.json(Object.fromEntries(products.map(({ id, instagram: job }) => [id, {
+        state: job.state, message: job.message, permalink: job.permalink, checkOnly: !!job.publishStarted,
+        retry: !job.invalid && (job.state === 'reconnect' || job.state === 'failed')
+    }])));
+});
+
+app.post('/api/admin/instagram/:id/retry', requireAdmin, async (req, res) => {
+    if (process.env.INSTAGRAM_ENABLED !== 'true') return res.status(503).json({ message: 'Instagram posting is disabled.' });
+    const now = new Date();
+    const result = await Product.updateOne({
+        id: req.params.id, 'instagram.state': { $in: ['failed', 'reconnect'] }, 'instagram.invalid': { $ne: true },
+        $or: [{ 'instagram.lease': { $exists: false } }, { 'instagram.lease': { $lte: now } }]
+    }, [{
+        $set: {
+            'instagram.state': 'pending', 'instagram.next': now, 'instagram.attempts': 0, 'instagram.polls': 0,
+            'instagram.message': null, 'instagram.container': { $cond: ['$instagram.publishStarted', '$instagram.container', '$$REMOVE'] }
+        }
+    }], { updatePipeline: true });
+    if (!result.modifiedCount) return res.status(409).json({ message: 'This post cannot be retried right now.' });
+    res.sendStatus(202);
+});
+
+app.post('/api/products', requireAdmin, upload.array('images', 5), async (req, res) => {
     let imageUrls = req.body.existingImages ? JSON.parse(req.body.existingImages) : [];
     if (req.files) req.files.forEach(f => imageUrls.push(f.path));
     if (req.body.imageUrl) imageUrls.push(req.body.imageUrl);
@@ -160,13 +202,22 @@ app.post('/api/products', upload.array('images', 5), async (req, res) => {
         description: req.body.desc || '', images: imageUrls,
         image: imageUrls[0] || 'https://via.placeholder.com/300?text=No+Image'
     });
+    if (req.body.postToInstagram === 'true') {
+        p.instagram = createJob(p.description, imageUrls, process.env.CLOUDINARY_CLOUD_NAME);
+        if (p.instagram.state === 'pending' && process.env.INSTAGRAM_ENABLED !== 'true') {
+            p.instagram.state = 'reconnect';
+            p.instagram.message = 'Enable Instagram posting on the server, then retry.';
+        }
+    }
     await p.save();
     // Auto-generate embedding for new product (non-blocking)
     embedProduct(p).catch(() => {});
-    res.json(p);
+    const product = p.toObject();
+    delete product.instagram;
+    res.json(product);
 });
 
-app.put('/api/products/:id', upload.array('images', 5), async (req, res) => {
+app.put('/api/products/:id', requireAdmin, upload.array('images', 5), async (req, res) => {
     const p = await Product.findOne({ id: req.params.id });
     if (!p) return res.status(404).json({ success: false, message: 'Product not found' });
     if (req.body.stock !== undefined) p.stock = parseInt(req.body.stock);
@@ -185,7 +236,7 @@ app.put('/api/products/:id', upload.array('images', 5), async (req, res) => {
     res.json({ success: true, product: p });
 });
 
-app.delete('/api/products/:id/image', async (req, res) => {
+app.delete('/api/products/:id/image', requireAdmin, async (req, res) => {
     const p = await Product.findOne({ id: req.params.id });
     if (!p) return res.status(404).json({ success: false, message: 'Product not found' });
     p.images = (p.images || []).filter(img => img !== req.body.image);
@@ -195,8 +246,14 @@ app.delete('/api/products/:id/image', async (req, res) => {
     res.json({ success: true, product: p });
 });
 
-app.delete('/api/products/:id', async (req, res) => {
-    await Product.deleteOne({ id: req.params.id });
+app.delete('/api/products/:id', requireAdmin, async (req, res) => {
+    const result = await Product.deleteOne({
+        id: req.params.id,
+        $or: [{ 'instagram.lease': { $exists: false } }, { 'instagram.lease': { $lte: new Date() } }]
+    });
+    if (!result.deletedCount && await Product.exists({ id: req.params.id })) {
+        return res.status(409).json({ message: 'Instagram processing is active. Try deleting again shortly.' });
+    }
     res.json({ success: true });
 });
 
@@ -656,4 +713,4 @@ app.post('/api/chat', async (req, res) => {
 
 const MAX_HISTORY = 10;
 
-app.listen(PORT, () => console.log(`Zewar Boutique server running on port ${PORT}`));
+module.exports = app.listen(PORT, () => console.log(`Zewar Boutique server running on port ${PORT}`));

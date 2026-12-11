@@ -6,6 +6,13 @@
   # No build step needed — this is a static HTML/CSS/JS site
   publish = "."
 
+# Keep the admin session cookie first-party.
+[[redirects]]
+  from = "/api/*"
+  to = "https://the-zewar-bouitque.onrender.com/api/:splat"
+  status = 200
+  force = true
+
 # Redirect all 404s back to index.html for client-side routing
 [[redirects]]
   from = "/*"
