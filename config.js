@@ -12,3 +12,8 @@ window.BACKEND_URL = (function () {
         ? 'http://localhost:3000'
         : 'https://the-zewar-bouitque.onrender.com';
 })();
+
+window.ZEWAR_CONTACT = {
+    whatsappNumber: '918800301381',
+    instagramHandle: 'the_zewar_boutique'
+};

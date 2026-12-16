@@ -81,6 +81,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 productsGrid.innerHTML = '';
                 // Render products in reverse chronological order
                 products.reverse().forEach(p => {
+                    registerZewarProduct(p);
                     const priceHTML = p.discountPrice 
                         ? `<span class="original-price" style="text-decoration:line-through; color:#999; margin-right:10px;">₹${p.price.toLocaleString('en-IN')}</span>
                            <span class="sale-price" style="color:#e74c3c; font-weight:bold;">₹${p.discountPrice.toLocaleString('en-IN')}</span>`
@@ -99,9 +100,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         card.style.borderColor = 'transparent';
                     };
 
-                    const stockBlock = p.stock <= 0 ? 
-                        `<button class="btn btn-outline" style="padding: 10px 25px; font-size:0.95rem; width:100%; border:1px solid #ccc; color:#999; cursor:not-allowed;" disabled>Sold Out</button>` :
-                        `<button class="btn btn-primary" style="padding: 10px 25px; font-size:0.95rem; width:100%; border:none; cursor:pointer;" onclick="addToCart('${p.id}', '${p.title.replace(/'/g, "\\'")}', ${p.discountPrice || p.price}, '${p.image}', ${p.stock})"><i class="fas fa-shopping-bag"></i> Add to Cart</button>`;
+                    const stockBlock = renderOrderActions(p, true);
 
                     card.innerHTML = `
                         <div class="p-img-wrapper" style="height:350px; overflow:hidden; background:#1a1a1a; display:flex; justify-content:center; align-items:center; cursor:pointer;" onclick="window.location.href='product.html?id=${p.id}'">
@@ -123,147 +122,93 @@ document.addEventListener('DOMContentLoaded', () => {
             });
     }
 
-    // --- Shopping Cart Injection & Logic ---
-    const cartHTML = `
-        <div id="cart-overlay" class="cart-overlay"></div>
-        <div id="cart-drawer" class="cart-drawer">
-            <div class="cart-header">
-                <h2>Your Cart</h2>
-                <span id="close-cart" class="close-cart">&times;</span>
-            </div>
-            <div id="cart-items" class="cart-items">
-                <!-- Items will be injected here -->
-            </div>
-            <div class="cart-footer">
-                <div class="cart-subtotal">
-                    <span>Subtotal</span>
-                    <span id="cart-total-price">₹0</span>
-                </div>
-                <button class="btn btn-primary proceed-btn" onclick="window.location.href='checkout.html'">Proceed to Checkout</button>
-            </div>
-        </div>
-    `;
-    document.body.insertAdjacentHTML('beforeend', cartHTML);
+    // --- Direct WhatsApp & Instagram Ordering ---
+    const productsById = new Map();
+    function registerZewarProduct(product) {
+        if (product && product.id) productsById.set(String(product.id), product);
+    }
+    window.registerZewarProduct = registerZewarProduct;
 
-    const cartDrawer = document.getElementById('cart-drawer');
-    const cartOverlay = document.getElementById('cart-overlay');
-    const closeCartBtn = document.getElementById('close-cart');
-    const cartItemsContainer = document.getElementById('cart-items');
-    const cartTotalPrice = document.getElementById('cart-total-price');
-    
-    let cart = JSON.parse(localStorage.getItem('zewar_cart') || '[]');
-
-    function openCart() {
-        cartDrawer.classList.add('open');
-        cartOverlay.classList.add('active');
-        document.body.style.overflow = 'hidden'; 
-        renderCart();
+    function resolveZewarProduct(productOrId) {
+        if (productOrId && typeof productOrId === 'object') return productOrId;
+        return productsById.get(String(productOrId)) || null;
     }
 
-    function closeCart() {
-        cartDrawer.classList.remove('open');
-        cartOverlay.classList.remove('active');
-        document.body.style.overflow = '';
+    function buildZewarOrderMessage(productOrId) {
+        const product = resolveZewarProduct(productOrId);
+        if (!product) return 'Hi Zewar Boutique! I would like to place an order.';
+        const price = product.discountPrice || product.price;
+        const lines = [
+            'Hi Zewar Boutique! I would like to order:',
+            `• Product: ${product.title}`
+        ];
+        if (product.sku) lines.push(`• SKU: ${product.sku}`);
+        if (price !== undefined && price !== null) {
+            lines.push(`• Price: ₹${Number(price).toLocaleString('en-IN')}`);
+        }
+        if (product.id) {
+            const origin = window.location.origin && window.location.origin !== 'null'
+                ? window.location.origin
+                : 'https://thezewarboutique.netlify.app';
+            lines.push(`• Link: ${origin}/product.html?id=${encodeURIComponent(product.id)}`);
+        }
+        return lines.join('\n');
+    }
+    window.buildZewarOrderMessage = buildZewarOrderMessage;
+
+    function showOrderToast(text) {
+        let toast = document.getElementById('zewar-order-toast');
+        if (!toast) {
+            toast = document.createElement('div');
+            toast.id = 'zewar-order-toast';
+            toast.style.cssText = 'position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:#111; color:#fff; border:1px solid var(--secondary-color, #d4af37); padding:12px 20px; border-radius:8px; font-size:0.9rem; z-index:99999; box-shadow:0 8px 24px rgba(0,0,0,0.3); text-align:center; max-width:90vw;';
+            document.body.appendChild(toast);
+        }
+        toast.textContent = text;
+        toast.style.display = 'block';
+        clearTimeout(toast._timer);
+        toast._timer = setTimeout(() => { toast.style.display = 'none'; }, 4000);
     }
 
-    closeCartBtn.addEventListener('click', closeCart);
-    cartOverlay.addEventListener('click', closeCart);
-
-    // Bind all cart icons
-    document.addEventListener('click', (e) => {
-        const trigger = e.target.closest('.cart-icon-trigger');
-        if (trigger) {
-            e.preventDefault();
-            openCart();
-        }
-    });
-
-    window.addToCart = function(id, title, price, image, maxStock) {
-        const existing = cart.find(item => item.id === id);
-        if (existing) {
-            if (maxStock !== undefined && existing.qty >= maxStock) {
-                alert(`You already have ${existing.qty} of this item in your cart, which is all we have in stock!`);
-                openCart();
-                return;
-            }
-            existing.qty = (existing.qty || 1) + 1;
-            existing.maxStock = maxStock;
-        } else {
-            if (maxStock !== undefined && maxStock <= 0) {
-                alert(`Sorry, this item is out of stock.`);
-                return;
-            }
-            cart.push({ id, title, price: parseFloat(price), image, qty: 1, maxStock: maxStock });
-        }
-        localStorage.setItem('zewar_cart', JSON.stringify(cart));
-        openCart();
+    window.orderViaWhatsApp = function(productOrId) {
+        const number = (window.ZEWAR_CONTACT && window.ZEWAR_CONTACT.whatsappNumber) || '918800301381';
+        const message = buildZewarOrderMessage(productOrId);
+        window.open(`https://wa.me/${number}?text=${encodeURIComponent(message)}`, '_blank', 'noopener');
     };
 
-    window.updateQty = function(id, delta) {
-        const item = cart.find(i => i.id === id);
-        if (item) {
-            const newQty = item.qty + delta;
-            if (delta > 0 && item.maxStock !== undefined && newQty > item.maxStock) {
-                alert(`You already have ${item.qty} of this item in your cart, which is all we have in stock!`);
-                return;
+    window.orderViaInstagram = async function(productOrId) {
+        const handle = (window.ZEWAR_CONTACT && window.ZEWAR_CONTACT.instagramHandle) || 'the_zewar_boutique';
+        const message = buildZewarOrderMessage(productOrId);
+        try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(message);
+                showOrderToast('Product details copied! Paste in our Instagram DM to order.');
             }
-            item.qty = newQty;
-            if (item.qty <= 0) {
-                cart = cart.filter(i => i.id !== id);
-            }
-            localStorage.setItem('zewar_cart', JSON.stringify(cart));
-            renderCart();
+        } catch {
+            showOrderToast('Opening @' + handle + ' on Instagram DM...');
         }
+        window.open(`https://ig.me/m/${handle}`, '_blank', 'noopener');
     };
 
-    window.removeFromCart = function(id) {
-        cart = cart.filter(i => i.id !== id);
-        localStorage.setItem('zewar_cart', JSON.stringify(cart));
-        renderCart();
-    };
-
-    function renderCart() {
-        cartItemsContainer.innerHTML = '';
-        let subtotal = 0;
-
-        if (cart.length === 0) {
-            cartItemsContainer.innerHTML = `
-                <div class="cart-empty">
-                    <i class="fas fa-box-open"></i>
-                    <p style="font-size:1.1rem; color:#444; margin-bottom:1.5rem; font-family:'Playfair Display', serif;">Your jewelry box is currently empty</p>
-                    <button class="btn btn-primary" style="padding: 10px 30px;" onclick="closeCart()">Continue Shopping</button>
-                </div>
-            `;
-            cartTotalPrice.textContent = '₹0';
-            return;
+    function renderOrderActions(product, compact = false) {
+        if (product.stock !== undefined && product.stock <= 0) {
+            return `<button class="btn btn-outline" style="padding: ${compact ? '10px 20px' : '14px 28px'}; font-size:0.95rem; width:100%; border:1px solid #ccc; color:#999; cursor:not-allowed;" disabled>Sold Out</button>`;
         }
-
-        cart.forEach(item => {
-            subtotal += item.price * item.qty;
-            const itemEl = document.createElement('div');
-            itemEl.className = 'cart-item';
-            itemEl.innerHTML = `
-                <img src="${item.image}" alt="${item.title}" class="cart-item-img" onerror="this.src='https://via.placeholder.com/90?text=No+Image'">
-                <div class="cart-item-details">
-                    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap: 10px;">
-                        <h4 class="cart-item-title">${item.title}</h4>
-                        <span class="cart-item-price">₹${(item.price * item.qty).toLocaleString('en-IN')}</span>
-                    </div>
-                    <div class="cart-item-actions">
-                        <div class="qty-controls">
-                            <span class="qty-btn" onclick="updateQty('${item.id}', -1)">−</span>
-                            <span class="qty-num">${item.qty || 1}</span>
-                            <span class="qty-btn" onclick="updateQty('${item.id}', 1)">+</span>
-                        </div>
-                        <button class="remove-item" onclick="removeFromCart('${item.id}')" title="Remove"><i class="fas fa-trash-alt"></i></button>
-                    </div>
-                </div>
-            `;
-            cartItemsContainer.appendChild(itemEl);
-        });
-        
-        cartTotalPrice.textContent = '₹' + subtotal.toLocaleString('en-IN');
+        const safeId = String(product.id).replace(/'/g, "\\'");
+        const pad = compact ? '10px 12px' : '13px 18px';
+        const fontSize = compact ? '0.88rem' : '0.95rem';
+        return `
+            <div class="direct-order-actions" style="display:flex; flex-direction:column; gap:8px; width:100%;">
+                <button type="button" class="btn" style="padding:${pad}; font-size:${fontSize}; width:100%; border:none; border-radius:6px; cursor:pointer; background:#25D366; color:#fff; font-weight:600; display:flex; align-items:center; justify-content:center; gap:8px;" onclick="orderViaWhatsApp('${safeId}')">
+                    <i class="fab fa-whatsapp"></i> Order on WhatsApp
+                </button>
+                <button type="button" class="btn" style="padding:${pad}; font-size:${fontSize}; width:100%; border:none; border-radius:6px; cursor:pointer; background:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888); color:#fff; font-weight:600; display:flex; align-items:center; justify-content:center; gap:8px;" onclick="orderViaInstagram('${safeId}')">
+                    <i class="fab fa-instagram"></i> Order on Instagram
+                </button>
+            </div>
+        `;
     }
+    window.renderOrderActions = renderOrderActions;
     
     // --- Auth Modal Injection & Logic ---
     const authHTML = `
@@ -670,19 +615,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 .then(products => {
                     const product = products.find(p => p.id === productId);
                     if (product) {
+                        registerZewarProduct(product);
                         document.querySelector('.pdp-title').innerHTML = product.title;
                         document.querySelector('.pdp-category').innerHTML = product.category;
                         document.querySelector('.pdp-price').innerHTML = '₹' + (product.discountPrice || product.price).toLocaleString('en-IN');
                         document.querySelector('.pdp-description').innerText = product.description || 'No description available.';
                         
-                        const addBtn = document.querySelector('.pdp-add-cart');
-                        addBtn.setAttribute('onclick', `addToCart('${product.id}', '${product.title.replace(/'/g, "\\'")}', ${product.discountPrice || product.price}, '${product.image}', ${product.stock})`);
-                        if(product.stock <= 0) {
-                            addBtn.textContent = 'Out of Stock';
-                            addBtn.disabled = true;
-                            addBtn.style.background = '#ccc';
-                            addBtn.style.cursor = 'not-allowed';
-                            addBtn.style.color = '#333';
+                        const actionsEl = document.getElementById('pdp-order-actions');
+                        if (actionsEl) {
+                            actionsEl.innerHTML = renderOrderActions(product, false);
                         }
                         
                         // Update AI Stylist Prompts dynamically

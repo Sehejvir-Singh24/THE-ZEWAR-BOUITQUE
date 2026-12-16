@@ -28,7 +28,6 @@
                 <li class="nav-icons" style="margin-left: 1.5rem; display: flex; gap: 18px; align-items: center;">
                     <a href="#" class="nav-icon auth-icon-trigger" title="Login"><i class="fas fa-user" style="color:#fff; font-size:1.1rem;"></i></a>
                     <a href="shop.html" class="nav-icon" title="Search"><i class="fas fa-search" style="color:#fff; font-size:1.1rem;"></i></a>
-                    <a href="#" class="nav-icon cart-icon-trigger" title="Cart"><i class="fas fa-shopping-cart" style="color:#fff; font-size:1.1rem;"></i></a>
                 </li>
             </ul>
         </div>
@@ -63,7 +62,10 @@
                         This breathtaking piece features intricate Kundan craftsmanship accented with deep emerald green stones. Designed to sit perfectly on the collarbone, it brings an immediate sense of regal elegance to any attire. Handcrafted for the modern royalty.
                     </p>
 
-                    <button class="btn btn-primary pdp-add-cart" onclick="addToCart('pdp-01', 'Royal Emerald Kundan Choker', 299.00, 'https://images.unsplash.com/photo-1599643477877-530eb83abc8e?ixlib=rb-4.0.3&auto=format&fit=crop&w=300&q=80')">Add to Cart</button>
+                    <div id="pdp-order-actions" style="display:flex; flex-direction:column; gap:10px; margin: 1.2rem 0;">
+                        <button type="button" class="btn" style="padding:13px 18px; font-size:0.95rem; width:100%; border:none; border-radius:6px; cursor:pointer; background:#25D366; color:#fff; font-weight:600; display:flex; align-items:center; justify-content:center; gap:8px;" onclick="orderViaWhatsApp({ id: 'pdp-01', title: 'Royal Emerald Kundan Choker', price: 24999 })"><i class="fab fa-whatsapp"></i> Order on WhatsApp</button>
+                        <button type="button" class="btn" style="padding:13px 18px; font-size:0.95rem; width:100%; border:none; border-radius:6px; cursor:pointer; background:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888); color:#fff; font-weight:600; display:flex; align-items:center; justify-content:center; gap:8px;" onclick="orderViaInstagram({ id: 'pdp-01', title: 'Royal Emerald Kundan Choker', price: 24999 })"><i class="fab fa-instagram"></i> Order on Instagram</button>
+                    </div>
 
                     <!-- AI Stylist Prompts -->
                     <div id="ai-stylist-prompts" style="margin: 2rem 0; padding: 1.5rem; background: rgba(212,175,55,0.05); border: 1px solid rgba(212,175,55,0.2); border-radius: 12px;">
@@ -130,25 +132,37 @@
                         <img src="https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80" alt="Earrings">
                         <h3 style="margin-top:15px; font-size:1.1rem;">Emerald Drop Earrings</h3>
                         <p style="color:#666; margin-top:5px; margin-bottom:15px;">₹6,499</p>
-                        <button class="btn btn-primary" style="padding: 8px 15px; font-size:0.9rem; width:100%; border:none;" onclick="addToCart('cs-01', 'Emerald Drop Earrings', 89.00, 'https://images.unsplash.com/photo-1535632066927-ab7c9ab60908')">Add to Cart</button>
+                        <div style="display:flex; flex-direction:column; gap:6px;">
+                            <button type="button" class="btn" style="padding: 8px 12px; font-size:0.85rem; width:100%; border:none; border-radius:6px; background:#25D366; color:#fff; font-weight:600; cursor:pointer;" onclick="orderViaWhatsApp({ title: 'Emerald Drop Earrings', price: 6499 })"><i class="fab fa-whatsapp"></i> Order on WhatsApp</button>
+                            <button type="button" class="btn" style="padding: 8px 12px; font-size:0.85rem; width:100%; border:none; border-radius:6px; background:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888); color:#fff; font-weight:600; cursor:pointer;" onclick="orderViaInstagram({ title: 'Emerald Drop Earrings', price: 6499 })"><i class="fab fa-instagram"></i> Order on Instagram</button>
+                        </div>
                     </div>
                     <div class="carousel-card">
                         <img src="https://images.unsplash.com/photo-1611591437281-460bfbe1220a?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80" alt="Bangles">
                         <h3 style="margin-top:15px; font-size:1.1rem;">Gold Plated Bangles</h3>
                         <p style="color:#666; margin-top:5px; margin-bottom:15px;">₹8,999</p>
-                        <button class="btn btn-primary" style="padding: 8px 15px; font-size:0.9rem; width:100%; border:none;" onclick="addToCart('cs-02', 'Gold Plated Bangles', 129.00, 'https://images.unsplash.com/photo-1611591437281-460bfbe1220a')">Add to Cart</button>
+                        <div style="display:flex; flex-direction:column; gap:6px;">
+                            <button type="button" class="btn" style="padding: 8px 12px; font-size:0.85rem; width:100%; border:none; border-radius:6px; background:#25D366; color:#fff; font-weight:600; cursor:pointer;" onclick="orderViaWhatsApp({ title: 'Gold Plated Bangles', price: 8999 })"><i class="fab fa-whatsapp"></i> Order on WhatsApp</button>
+                            <button type="button" class="btn" style="padding: 8px 12px; font-size:0.85rem; width:100%; border:none; border-radius:6px; background:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888); color:#fff; font-weight:600; cursor:pointer;" onclick="orderViaInstagram({ title: 'Gold Plated Bangles', price: 8999 })"><i class="fab fa-instagram"></i> Order on Instagram</button>
+                        </div>
                     </div>
                     <div class="carousel-card">
                         <img src="https://images.unsplash.com/photo-1605100804763-247f67b2548e?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80" alt="Rings">
                         <h3 style="margin-top:15px; font-size:1.1rem;">Emerald Solitaire Ring</h3>
                         <p style="color:#666; margin-top:5px; margin-bottom:15px;">₹12,499</p>
-                        <button class="btn btn-primary" style="padding: 8px 15px; font-size:0.9rem; width:100%; border:none;" onclick="addToCart('cs-03', 'Emerald Solitaire Ring', 149.00, 'https://images.unsplash.com/photo-1605100804763-247f67b2548e')">Add to Cart</button>
+                        <div style="display:flex; flex-direction:column; gap:6px;">
+                            <button type="button" class="btn" style="padding: 8px 12px; font-size:0.85rem; width:100%; border:none; border-radius:6px; background:#25D366; color:#fff; font-weight:600; cursor:pointer;" onclick="orderViaWhatsApp({ title: 'Emerald Solitaire Ring', price: 12499 })"><i class="fab fa-whatsapp"></i> Order on WhatsApp</button>
+                            <button type="button" class="btn" style="padding: 8px 12px; font-size:0.85rem; width:100%; border:none; border-radius:6px; background:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888); color:#fff; font-weight:600; cursor:pointer;" onclick="orderViaInstagram({ title: 'Emerald Solitaire Ring', price: 12499 })"><i class="fab fa-instagram"></i> Order on Instagram</button>
+                        </div>
                     </div>
                     <div class="carousel-card">
                         <img src="https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80" alt="Bracelet">
                         <h3 style="margin-top:15px; font-size:1.1rem;">Delicate Gold Bracelet</h3>
                         <p style="color:#666; margin-top:5px; margin-bottom:15px;">₹7,499</p>
-                        <button class="btn btn-primary" style="padding: 8px 15px; font-size:0.9rem; width:100%; border:none;" onclick="addToCart('cs-04', 'Delicate Gold Bracelet', 99.00, 'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338')">Add to Cart</button>
+                        <div style="display:flex; flex-direction:column; gap:6px;">
+                            <button type="button" class="btn" style="padding: 8px 12px; font-size:0.85rem; width:100%; border:none; border-radius:6px; background:#25D366; color:#fff; font-weight:600; cursor:pointer;" onclick="orderViaWhatsApp({ title: 'Delicate Gold Bracelet', price: 7499 })"><i class="fab fa-whatsapp"></i> Order on WhatsApp</button>
+                            <button type="button" class="btn" style="padding: 8px 12px; font-size:0.85rem; width:100%; border:none; border-radius:6px; background:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888); color:#fff; font-weight:600; cursor:pointer;" onclick="orderViaInstagram({ title: 'Delicate Gold Bracelet', price: 7499 })"><i class="fab fa-instagram"></i> Order on Instagram</button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -173,9 +187,8 @@
             <div class="footer-social">
                 <h3>Connect With Us</h3>
                 <div class="social-icons">
-                    <a href="#"><i class="fab fa-instagram"></i></a>
-                    <a href="#"><i class="fab fa-facebook-f"></i></a>
-                    <a href="#"><i class="fab fa-pinterest-p"></i></a>
+                    <a href="https://www.instagram.com/the_zewar_boutique/" target="_blank" rel="noopener" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+                    <a href="https://wa.me/918800301381" target="_blank" rel="noopener" aria-label="WhatsApp"><i class="fab fa-whatsapp"></i></a>
                 </div>
                 <p class="contact-email">hello@zewarboutique.com</p>
             </div>
