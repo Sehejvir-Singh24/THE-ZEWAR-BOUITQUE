@@ -146,6 +146,16 @@ async function initDashboard() {
 }
 
 let currentProducts = [];
+const selectedGroupIds = new Set();
+
+function updateGroupButton() {
+    const btn = document.getElementById('ig-group-btn');
+    if (!btn) return;
+    const count = selectedGroupIds.size;
+    btn.textContent = `Post Group to Instagram (${count})`;
+    btn.disabled = count < 2 || count > 5;
+}
+
 async function loadProducts() {
     try {
         const res = await fetch(`${API}/products`);
@@ -154,6 +164,7 @@ async function loadProducts() {
         const tbody = document.getElementById('products-tbody');
         tbody.innerHTML = prods.reverse().map(p => `
             <tr>
+                <td><input type="checkbox" class="ig-group-check" data-id="${p.id}" ${selectedGroupIds.has(p.id) ? 'checked' : ''} aria-label="Select ${p.title} for Instagram group"></td>
                 <td><img src="${(p.images && p.images[0]) || p.image || 'https://via.placeholder.com/48'}" width="48" height="48" style="border-radius:6px; object-fit:cover;"></td>
                 <td>
                     <strong style="display:block; margin-bottom:4px; color:var(--text-main);">${p.title}</strong>
@@ -168,7 +179,22 @@ async function loadProducts() {
                 </td>
             </tr>
         `).join('');
-        await refreshInstagramStatus();
+        tbody.querySelectorAll('.ig-group-check').forEach(cb => {
+            cb.addEventListener('change', () => {
+                if (cb.checked) {
+                    if (selectedGroupIds.size >= 5) {
+                        cb.checked = false;
+                        return alert('Select up to 5 products for one Instagram carousel.');
+                    }
+                    selectedGroupIds.add(cb.dataset.id);
+                } else {
+                    selectedGroupIds.delete(cb.dataset.id);
+                }
+                updateGroupButton();
+            });
+        });
+        updateGroupButton();
+        await Promise.all([refreshInstagramStatus(), refreshInstagramGroups()]);
     } catch(err) { console.error("Could not load products", err); }
 }
 
@@ -213,14 +239,102 @@ async function refreshInstagramStatus() {
             };
             detail.append(' ', button);
         }
-        row.cells[1].append(detail);
+        row.cells[2].append(detail);
     });
 }
+
+async function refreshInstagramGroups() {
+    const box = document.getElementById('instagram-groups-status');
+    if (!box) return;
+    const response = await adminFetch(API + '/admin/instagram/groups');
+    if (!response.ok) return;
+    const groups = await response.json();
+    const labels = { pending: 'Pending', published: 'Published', failed: 'Failed', reconnect: 'Needs reconnection' };
+    box.innerHTML = '';
+    groups.slice(0, 3).forEach(group => {
+        const line = document.createElement('div');
+        line.className = 'instagram-status';
+        line.style.marginBottom = '6px';
+        line.textContent = `Group Carousel (${group.titles.join(', ')}): ${labels[group.state] || group.state}` + (group.message ? ' — ' + group.message : '');
+        if (group.permalink && /^https:\/\/(www\.)?instagram\.com\//.test(group.permalink)) {
+            const link = document.createElement('a');
+            link.href = group.permalink;
+            link.textContent = ' View post';
+            link.target = '_blank';
+            link.rel = 'noopener';
+            line.append(link);
+        }
+        if (group.retry) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = group.checkOnly ? 'Check Instagram' : 'Retry Instagram';
+            button.onclick = async () => {
+                button.disabled = true;
+                try {
+                    const result = await adminFetch(API + '/admin/instagram/groups/' + encodeURIComponent(group.id) + '/retry', { method: 'POST' });
+                    if (!result.ok) throw new Error((await result.json()).message);
+                    await refreshInstagramGroups();
+                } catch (error) {
+                    alert(error.message);
+                } finally {
+                    button.disabled = false;
+                }
+            };
+            line.append(' ', button);
+        }
+        box.append(line);
+    });
+}
+
+window.openInstagramGroupModal = function () {
+    const selected = currentProducts.filter(p => selectedGroupIds.has(p.id));
+    if (selected.length < 2 || selected.length > 5) return alert('Select 2–5 products first.');
+    const preview = document.getElementById('ig-group-preview');
+    preview.innerHTML = selected.map(p => `
+        <div style="display:flex; align-items:center; gap:6px; background:var(--bg-input); padding:4px 8px; border-radius:6px; font-size:0.8rem;">
+            <img src="${(p.images && p.images[0]) || p.image || ''}" width="28" height="28" style="border-radius:4px; object-fit:cover;">
+            <span>${p.title}</span>
+        </div>
+    `).join('');
+    const caption = selected.map((p, i) => `${i + 1}. ${p.title} — ₹${p.price.toLocaleString('en-IN')}${p.description ? '\n' + p.description : ''}`).join('\n\n');
+    document.getElementById('ig-group-caption').value = caption.slice(0, 2200);
+    document.getElementById('instagram-group-modal').style.display = 'flex';
+};
+
+document.getElementById('ig-group-form')?.addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = document.getElementById('ig-group-submit');
+    btn.disabled = true;
+    btn.textContent = 'Queuing Carousel...';
+    try {
+        const res = await adminFetch(API + '/admin/instagram/group', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                productIds: [...selectedGroupIds],
+                caption: document.getElementById('ig-group-caption').value
+            })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.message || 'Could not queue group carousel.');
+        document.getElementById('instagram-group-modal').style.display = 'none';
+        selectedGroupIds.clear();
+        document.querySelectorAll('.ig-group-check').forEach(cb => { cb.checked = false; });
+        updateGroupButton();
+        await refreshInstagramGroups();
+    } catch (error) {
+        alert(error.message);
+    } finally {
+        btn.disabled = false;
+        btn.textContent = 'Publish Carousel to Instagram';
+    }
+});
 
 setInterval(() => {
     if (document.getElementById('admin-dashboard').style.display === 'flex' &&
         document.getElementById('tab-products').classList.contains('active') && !document.hidden) {
         refreshInstagramStatus().catch(() => {});
+        refreshInstagramGroups().catch(() => {});
     }
 }, 10000);
 

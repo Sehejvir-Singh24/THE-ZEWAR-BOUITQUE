@@ -99,13 +99,17 @@
                 <section id="tab-products" class="tab-pane">
                     <div class="card-header">
                         <h2>Inventory Management</h2>
-                        <button class="btn btn-accent" onclick="document.getElementById('product-modal').style.display='flex'">+ Add New Product</button>
+                        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                            <button id="ig-group-btn" class="btn btn-primary" type="button" disabled onclick="openInstagramGroupModal()"><i class="fab fa-instagram"></i> Post Group to Instagram (0)</button>
+                            <button class="btn btn-accent" onclick="document.getElementById('product-modal').style.display='flex'">+ Add New Product</button>
+                        </div>
                     </div>
+                    <div id="instagram-groups-status" style="margin-bottom:12px;"></div>
                     <div class="table-scroll-hint"><i class="fas fa-arrows-left-right"></i> Scroll table horizontally</div>
                     <div class="table-responsive">
                         <table class="admin-table">
                             <thead>
-                                <tr><th>Image</th><th>Details</th><th>SKU</th><th>Stock</th><th>Price</th><th>Actions</th></tr>
+                                <tr><th>Select</th><th>Image</th><th>Details</th><th>SKU</th><th>Stock</th><th>Price</th><th>Actions</th></tr>
                             </thead>
                             <tbody id="products-tbody"></tbody>
                         </table>
@@ -327,6 +331,22 @@
                     <div class="form-group"><label>Expiry Date</label><input type="date" id="pr-expiry" required></div>
                 </div>
                 <button type="submit" class="btn btn-accent w-100">Activate Promo</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="instagram-group-modal" class="modal">
+        <div class="modal-content" style="max-width:520px;">
+            <span class="close" onclick="this.parentElement.parentElement.style.display='none'">&times;</span>
+            <h2 style="color:var(--secondary-color); margin-bottom:1rem;"><i class="fab fa-instagram"></i> Post Group Carousel</h2>
+            <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:12px;">Selected products stay individual on the website and publish together as one carousel on Instagram.</p>
+            <div id="ig-group-preview" style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px;"></div>
+            <form id="ig-group-form">
+                <div class="form-group">
+                    <label>Instagram Carousel Caption</label>
+                    <textarea id="ig-group-caption" class="admin-input" rows="5" maxlength="2200" required style="width:100%; resize:vertical;"></textarea>
+                </div>
+                <button type="submit" id="ig-group-submit" class="btn btn-accent w-100" style="margin-top:1rem; padding:12px; font-weight:bold;">Publish Carousel to Instagram</button>
             </form>
         </div>
     </div>

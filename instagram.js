@@ -6,7 +6,7 @@ function jpegUrl(url, cloud) {
     if (parsed.origin !== 'https://res.cloudinary.com' || !parsed.pathname.startsWith(prefix)) {
         throw new Error('Use product photos uploaded to Cloudinary.');
     }
-    parsed.pathname = prefix + 'c_pad,w_1080,h_1080,b_white,q_auto:good,f_jpg/' +
+    parsed.pathname = prefix + 'c_fill,g_auto,w_1080,h_1080,q_auto:good,f_jpg/' +
         parsed.pathname.slice(prefix.length).replace(/\.[a-z0-9]+$/i, '.jpg');
     return parsed.href;
 }
@@ -87,8 +87,9 @@ async function processJob(job, save, api, account) {
     await published(result.id);
 }
 
-function startWorker(Product, env = process.env) {
+function startWorker(models, env = process.env) {
     if (env.INSTAGRAM_ENABLED !== 'true') return;
+    const list = Array.isArray(models) ? models : [models];
     let busy = false;
     async function run() {
         if (busy) return;
@@ -96,16 +97,20 @@ function startWorker(Product, env = process.env) {
         try {
             const now = new Date();
             const claim = randomUUID();
-            const product = await Product.findOneAndUpdate({
-                'instagram.state': 'pending', 'instagram.next': { $lte: now },
-                $or: [{ 'instagram.lease': { $exists: false } }, { 'instagram.lease': { $lte: now } }]
-            }, { $set: { 'instagram.claim': claim, 'instagram.lease': new Date(+now + 180000) } },
-            { returnDocument: 'after' }).select('+instagram');
+            let Model, product;
+            for (const candidate of list) {
+                product = await candidate.findOneAndUpdate({
+                    'instagram.state': 'pending', 'instagram.next': { $lte: now },
+                    $or: [{ 'instagram.lease': { $exists: false } }, { 'instagram.lease': { $lte: now } }]
+                }, { $set: { 'instagram.claim': claim, 'instagram.lease': new Date(+now + 180000) } },
+                { returnDocument: 'after' }).select('+instagram');
+                if (product) { Model = candidate; break; }
+            }
             if (!product) return;
             const job = product.instagram.toObject();
             const filter = { _id: product._id, 'instagram.claim': claim };
             async function save(fields) {
-                const result = await Product.updateOne(filter, {
+                const result = await Model.updateOne(filter, {
                     $set: Object.fromEntries(Object.entries(fields).map(([key, value]) => ['instagram.' + key, value]))
                 });
                 if (!result.matchedCount) throw new Error('Publishing job changed.');
@@ -136,7 +141,7 @@ function startWorker(Product, env = process.env) {
                         : 'Instagram could not prepare the post. Check the photos and caption, then retry.' });
                 }
             } finally {
-                await Product.updateOne(filter, { $unset: { 'instagram.lease': 1, 'instagram.claim': 1 } });
+                await Model.updateOne(filter, { $unset: { 'instagram.lease': 1, 'instagram.claim': 1 } });
             }
         } catch {
             console.error('Instagram worker could not update the publishing queue.');

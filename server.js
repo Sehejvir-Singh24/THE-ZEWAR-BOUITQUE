@@ -52,7 +52,7 @@ const requireAdmin = installAdminAuth(app);
 mongoose.connect(process.env.MONGODB_URI)
     .then(() => {
         console.log('✅ Connected to MongoDB Atlas');
-        startWorker(Product);
+        startWorker([Product, InstagramGroup]);
     })
     .catch(err => console.error('❌ MongoDB connection error:', err));
 
@@ -75,21 +75,28 @@ const storage = new CloudinaryStorage({
 const upload = multer({ storage });
 
 // --- Mongoose Schemas ---
+const instagramField = {
+    type: new mongoose.Schema({
+        state: String, caption: String, photos: [String], next: Date, lease: Date,
+        claim: String, message: String, invalid: Boolean, account: String,
+        container: String, publishStarted: Boolean, mediaId: String, permalink: String,
+        attempts: Number, polls: Number
+    }, { _id: false }),
+    select: false
+};
+
 const productSchema = new mongoose.Schema({
     id: String, title: String, sku: String, price: Number, costPrice: Number,
     discountPrice: Number, stock: Number, category: String, description: String,
     images: [String], image: String,
     descriptionEmbedding: [Number],
-    instagram: {
-        type: new mongoose.Schema({
-            state: String, caption: String, photos: [String], next: Date, lease: Date,
-            claim: String, message: String, invalid: Boolean, account: String,
-            container: String, publishStarted: Boolean, mediaId: String, permalink: String,
-            attempts: Number, polls: Number
-        }, { _id: false }),
-        select: false
-    }
+    instagram: instagramField
 }, { strict: false });
+
+const instagramGroupSchema = new mongoose.Schema({
+    id: String, productIds: [String], titles: [String], createdAt: Date,
+    instagram: instagramField
+});
 
 const orderSchema = new mongoose.Schema({
     id: String, date: String, customerId: String, customerName: String,
@@ -106,8 +113,9 @@ const promotionSchema = new mongoose.Schema({
     id: String, code: String, type: String, value: Number, expiry: String, minSpend: Number
 }, { strict: false });
 
-const Product  = mongoose.model('Product',  productSchema);
-const Order    = mongoose.model('Order',    orderSchema);
+const Product        = mongoose.model('Product',        productSchema);
+const InstagramGroup = mongoose.model('InstagramGroup', instagramGroupSchema);
+const Order          = mongoose.model('Order',          orderSchema);
 const Customer = mongoose.model('Customer', customerSchema);
 const Promo    = mongoose.model('Promo',    promotionSchema);
 
@@ -165,19 +173,17 @@ app.get('/api/dashboard', async (req, res) => {
 // Products
 app.get('/api/products', async (req, res) => res.json(await Product.find()));
 
-app.get('/api/admin/instagram', requireAdmin, async (req, res) => {
-    const products = await Product.find({ 'instagram.state': { $exists: true } }).select('id instagram').lean();
-    res.json(Object.fromEntries(products.map(({ id, instagram: job }) => [id, {
+function serializeInstagramJob(job) {
+    return {
         state: job.state, message: job.message, permalink: job.permalink, checkOnly: !!job.publishStarted,
         retry: !job.invalid && (job.state === 'reconnect' || job.state === 'failed')
-    }])));
-});
+    };
+}
 
-app.post('/api/admin/instagram/:id/retry', requireAdmin, async (req, res) => {
-    if (process.env.INSTAGRAM_ENABLED !== 'true') return res.status(503).json({ message: 'Instagram posting is disabled.' });
+async function retryInstagramJob(Model, id) {
     const now = new Date();
-    const result = await Product.updateOne({
-        id: req.params.id, 'instagram.state': { $in: ['failed', 'reconnect'] }, 'instagram.invalid': { $ne: true },
+    return Model.updateOne({
+        id, 'instagram.state': { $in: ['failed', 'reconnect'] }, 'instagram.invalid': { $ne: true },
         $or: [{ 'instagram.lease': { $exists: false } }, { 'instagram.lease': { $lte: now } }]
     }, [{
         $set: {
@@ -185,7 +191,51 @@ app.post('/api/admin/instagram/:id/retry', requireAdmin, async (req, res) => {
             'instagram.message': null, 'instagram.container': { $cond: ['$instagram.publishStarted', '$instagram.container', '$$REMOVE'] }
         }
     }], { updatePipeline: true });
+}
+
+app.get('/api/admin/instagram', requireAdmin, async (req, res) => {
+    const products = await Product.find({ 'instagram.state': { $exists: true } }).select('id instagram').lean();
+    res.json(Object.fromEntries(products.map(({ id, instagram: job }) => [id, serializeInstagramJob(job)])));
+});
+
+app.post('/api/admin/instagram/:id/retry', requireAdmin, async (req, res) => {
+    if (process.env.INSTAGRAM_ENABLED !== 'true') return res.status(503).json({ message: 'Instagram posting is disabled.' });
+    const result = await retryInstagramJob(Product, req.params.id);
     if (!result.modifiedCount) return res.status(409).json({ message: 'This post cannot be retried right now.' });
+    res.sendStatus(202);
+});
+
+app.get('/api/admin/instagram/groups', requireAdmin, async (req, res) => {
+    const groups = await InstagramGroup.find({ 'instagram.state': { $exists: true } })
+        .sort({ createdAt: -1 }).limit(10).select('id titles createdAt instagram').lean();
+    res.json(groups.map(({ id, titles, createdAt, instagram: job }) => ({
+        id, titles, createdAt, ...serializeInstagramJob(job)
+    })));
+});
+
+app.post('/api/admin/instagram/group', requireAdmin, async (req, res) => {
+    if (process.env.INSTAGRAM_ENABLED !== 'true') return res.status(503).json({ message: 'Instagram posting is disabled.' });
+    const rawIds = Array.isArray(req.body?.productIds) ? [...new Set(req.body.productIds.map(String))] : [];
+    const caption = typeof req.body?.caption === 'string' ? req.body.caption : '';
+    if (rawIds.length < 2 || rawIds.length > 5) return res.status(400).json({ message: 'Select 2–5 products for a group carousel.' });
+    const found = await Product.find({ id: { $in: rawIds } }).select('id title images image').lean();
+    const byId = new Map(found.map(p => [p.id, p]));
+    const ordered = rawIds.map(id => byId.get(id)).filter(Boolean);
+    if (ordered.length !== rawIds.length) return res.status(404).json({ message: 'One or more selected products were not found.' });
+    const photos = ordered.map(p => (p.images && p.images[0]) || p.image || '');
+    const job = createJob(caption, photos, process.env.CLOUDINARY_CLOUD_NAME);
+    if (job.state === 'failed') return res.status(400).json({ message: job.message });
+    const group = await InstagramGroup.create({
+        id: Date.now().toString(), productIds: ordered.map(p => p.id),
+        titles: ordered.map(p => p.title), createdAt: new Date(), instagram: job
+    });
+    res.status(202).json({ id: group.id, state: job.state });
+});
+
+app.post('/api/admin/instagram/groups/:id/retry', requireAdmin, async (req, res) => {
+    if (process.env.INSTAGRAM_ENABLED !== 'true') return res.status(503).json({ message: 'Instagram posting is disabled.' });
+    const result = await retryInstagramJob(InstagramGroup, req.params.id);
+    if (!result.modifiedCount) return res.status(409).json({ message: 'This group post cannot be retried right now.' });
     res.sendStatus(202);
 });
 
