@@ -22,8 +22,9 @@ function createJob(caption, photos, cloud) {
 }
 
 function metaClient({ version, token }, fetcher = fetch) {
+    const host = token?.startsWith('IGA') ? 'graph.instagram.com' : 'graph.facebook.com';
     return async (path, params, method = 'GET') => {
-        const url = new URL('https://graph.instagram.com/' + version + '/' + path);
+        const url = new URL('https://' + host + '/' + version + '/' + path);
         const form = new URLSearchParams(params);
         if (method === 'GET') url.search = form;
         const response = await fetcher(url, {
