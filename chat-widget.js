@@ -235,31 +235,8 @@
             tooltip.addEventListener('click', openChat);
         }
 
-        // Auto-open chat immediately on page load (for desktop)
-        const hasOpenedBefore = sessionStorage.getItem('zewar_chat_opened');
-        if (window.innerWidth > 768) {
-            // Desktop: Auto-open immediately
-            setTimeout(() => {
-                openChat();
-                sessionStorage.setItem('zewar_chat_opened', '1');
-            }, 500);
-        } else if (!hasOpenedBefore) {
-            // Mobile first visit: Show tooltip after 2s, auto-open after 8s
-            setTimeout(() => {
-                if (!isOpen && tooltip) {
-                    tooltip.classList.remove('hidden');
-                }
-            }, 2000);
-            setTimeout(() => {
-                if (!isOpen) {
-                    openChat();
-                    sessionStorage.setItem('zewar_chat_opened', '1');
-                }
-            }, 8000);
-        } else {
-            // Not first visit — hide tooltip
-            if (tooltip) tooltip.classList.add('hidden');
-        }
+        // Keep chat & tooltip closed on load until the visitor opens Zewar AI
+        if (tooltip) tooltip.classList.add('hidden');
 
         // Mark opened in session when user opens
         fab.addEventListener('click', () => {

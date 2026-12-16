@@ -362,11 +362,7 @@ document.addEventListener('DOMContentLoaded', () => {
     closeAuthBtn.addEventListener('click', () => { closeAuth(); });
     authOverlay.addEventListener('click', () => { closeAuth(); });
 
-    // Auth Gate: open modal if no session on page load
-    const existingUser = sessionStorage.getItem('zewar_customer') || localStorage.getItem('zewar_customer');
-    if (!existingUser) {
-        openAuth(true);
-    }
+    // Auth modal opens only when triggered by the user icon in the navbar
 
     document.addEventListener('click', (e) => {
         const trigger = e.target.closest('.auth-icon-trigger');
