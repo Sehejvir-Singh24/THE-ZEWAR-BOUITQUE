@@ -98,7 +98,7 @@ Beyond the AI, Zewar Boutique is a complete e-commerce solution:
    | Setting | Value |
    | --- | --- |
    | `NODE_ENV` | `production` on Render for HTTPS-only session cookies |
-   | `ADMIN_PASSWORD` | A new unique password, at least 16 characters |
+   | `ADMIN_PASSWORD` | A new unique password, at least 8 characters |
    | `ADMIN_SESSION_SECRET` | A random secret, at least 32 characters |
    | `INSTAGRAM_ACCOUNT_ID` | Numeric professional account ID |
    | `INSTAGRAM_ACCESS_TOKEN` | Authorized Instagram user token |

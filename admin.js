@@ -14,6 +14,19 @@ async function adminFetch(url, options = {}) {
     return response;
 }
 
+window.toggleAdminPassword = function(btn) {
+    const input = document.getElementById('admin-password');
+    const icon = btn?.querySelector('i');
+    if (!input) return;
+    const show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    if (btn) btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+    if (icon) {
+        icon.classList.toggle('fa-eye', !show);
+        icon.classList.toggle('fa-eye-slash', show);
+    }
+};
+
 window.login = async function() {
     const input = document.getElementById('admin-password');
     const error = document.getElementById('login-error');
@@ -25,6 +38,7 @@ window.login = async function() {
         });
         if (!response.ok) throw new Error((await response.json()).message);
         input.value = '';
+        input.type = 'password';
         showAdmin(true);
         initDashboard();
     } catch (err) {

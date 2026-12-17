@@ -3,7 +3,7 @@ const { createHmac, createHash, timingSafeEqual, randomBytes } = require('node:c
 function installAdminAuth(app, env = process.env) {
     const password = env.ADMIN_PASSWORD;
     const secret = env.ADMIN_SESSION_SECRET;
-    const configured = password?.length >= 16 && secret?.length >= 32;
+    const configured = password?.length >= 8 && secret?.length >= 32;
     const lifetime = 8 * 60 * 60;
     const cookie = 'zewar_admin';
     const mac = payload => createHmac('sha256', secret).update(payload).digest('hex');

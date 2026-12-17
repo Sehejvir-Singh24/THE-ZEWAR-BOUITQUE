@@ -99,6 +99,37 @@ body.dark-mode {
     box-shadow: 0 0 0 3px rgba(212,175,55,0.15);
 }
 
+.password-field {
+    position: relative;
+    margin-bottom: 1.5rem;
+}
+
+.login-box .password-field input {
+    margin-bottom: 0;
+    padding-right: 44px;
+}
+
+.login-box .password-toggle {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: auto;
+    padding: 6px;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 1rem;
+    line-height: 1;
+}
+
+.login-box .password-toggle:hover {
+    color: var(--accent);
+}
+
+.login-box .password-toggle:active {
+    transform: translateY(-50%) scale(0.95);
+}
+
 .login-box button {
     width: 100%;
     padding: 14px;
