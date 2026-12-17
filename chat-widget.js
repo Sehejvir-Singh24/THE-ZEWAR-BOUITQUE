@@ -84,19 +84,6 @@
             <!-- Footer -->
             <div id="zewar-chat-footer-tag">Powered by Zewar AI ✨</div>
         </div>
-
-        <!-- Sticky Bottom Bar -->
-        <div id="zewar-chat-sticky-bar">
-            <div class="sticky-bar-avatar"><i class="fas fa-gem"></i></div>
-            <div class="sticky-bar-text">
-                <h5>Zewar AI Stylist</h5>
-                <p>Ask me to find the perfect jewellery for you ✨</p>
-            </div>
-            <button class="sticky-bar-btn" id="zewar-sticky-open-btn">
-                <i class="fas fa-comments"></i> Chat Now
-            </button>
-            <button class="sticky-bar-dismiss" id="zewar-sticky-dismiss" aria-label="Dismiss">&times;</button>
-        </div>
     `;
 
     // Chat-to-Shop section HTML injected into the page

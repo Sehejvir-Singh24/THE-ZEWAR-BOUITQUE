@@ -40,32 +40,22 @@
             <div class="pdp-left">
                 <div class="pdp-gallery-sticky">
                     <div class="pdp-main-image-container" id="zoom-container">
-                        <img src="https://images.unsplash.com/photo-1599643477877-530eb83abc8e?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80" alt="Main Product" id="main-product-img">
+                        <img src="" alt="Product Image" id="main-product-img">
                     </div>
-                    <div class="pdp-thumbnails">
-                        <img src="https://images.unsplash.com/photo-1599643477877-530eb83abc8e?ixlib=rb-4.0.3&auto=format&fit=crop&w=300&q=80" class="pdp-thumb active" onclick="changeMainImage(this)" alt="Thumbnail 1">
-                        <img src="https://images.unsplash.com/photo-1606760227091-3dd870d97f1d?ixlib=rb-4.0.3&auto=format&fit=crop&w=300&q=80" class="pdp-thumb" onclick="changeMainImage(this)" alt="Macro Shot">
-                        <img src="https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?ixlib=rb-4.0.3&auto=format&fit=crop&w=300&q=80" class="pdp-thumb" onclick="changeMainImage(this)" alt="Lifestyle Shot">
-                        <img src="https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?ixlib=rb-4.0.3&auto=format&fit=crop&w=300&q=80" class="pdp-thumb" onclick="changeMainImage(this)" alt="Scale Reference">
-                    </div>
+                    <div class="pdp-thumbnails"></div>
                 </div>
             </div>
 
             <!-- Right: Details -->
             <div class="pdp-right">
                 <div class="pdp-info">
-                    <p class="pdp-category">Necklaces</p>
-                    <h1 class="pdp-title">Royal Emerald Kundan Choker</h1>
-                    <div class="pdp-price">₹24,999</div>
+                    <p class="pdp-category"></p>
+                    <h1 class="pdp-title">Loading product...</h1>
+                    <div class="pdp-price"></div>
                     
-                    <p class="pdp-description">
-                        This breathtaking piece features intricate Kundan craftsmanship accented with deep emerald green stones. Designed to sit perfectly on the collarbone, it brings an immediate sense of regal elegance to any attire. Handcrafted for the modern royalty.
-                    </p>
+                    <p class="pdp-description"></p>
 
-                    <div id="pdp-order-actions" style="display:flex; flex-direction:column; gap:10px; margin: 1.2rem 0;">
-                        <button type="button" class="btn" style="padding:13px 18px; font-size:0.95rem; width:100%; border:none; border-radius:6px; cursor:pointer; background:#25D366; color:#fff; font-weight:600; display:flex; align-items:center; justify-content:center; gap:8px;" onclick="orderViaWhatsApp({ id: 'pdp-01', title: 'Royal Emerald Kundan Choker', price: 24999 })"><i class="fab fa-whatsapp"></i> Order on WhatsApp</button>
-                        <button type="button" class="btn" style="padding:13px 18px; font-size:0.95rem; width:100%; border:none; border-radius:6px; cursor:pointer; background:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888); color:#fff; font-weight:600; display:flex; align-items:center; justify-content:center; gap:8px;" onclick="orderViaInstagram({ id: 'pdp-01', title: 'Royal Emerald Kundan Choker', price: 24999 })"><i class="fab fa-instagram"></i> Order on Instagram</button>
-                    </div>
+                    <div id="pdp-order-actions" style="display:flex; flex-direction:column; gap:10px; margin: 1.2rem 0;"></div>
 
                     <!-- AI Stylist Prompts -->
                     <div id="ai-stylist-prompts" style="margin: 2rem 0; padding: 1.5rem; background: rgba(212,175,55,0.05); border: 1px solid rgba(212,175,55,0.2); border-radius: 12px;">
@@ -115,7 +105,7 @@
                                 <i class="fas fa-plus"></i>
                             </button>
                             <div class="accordion-content">
-                                <p>Standard shipping takes 3-5 business days. Exchanges accepted within 14 days of delivery provided the item is unworn and in original packaging.</p>
+                                <p>Standard shipping takes 3-5 business days. Returns and exchanges accepted within 24 hours of delivery provided the item is unworn and in original packaging.</p>
                             </div>
                         </div>
                     </div>
@@ -127,44 +117,7 @@
         <div class="cross-sell-section">
             <h2 class="section-title">Complete The Look</h2>
             <div class="carousel-container" id="cross-sell-carousel">
-                <div class="carousel-track">
-                    <div class="carousel-card">
-                        <img src="https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80" alt="Earrings">
-                        <h3 style="margin-top:15px; font-size:1.1rem;">Emerald Drop Earrings</h3>
-                        <p style="color:#666; margin-top:5px; margin-bottom:15px;">₹6,499</p>
-                        <div style="display:flex; flex-direction:column; gap:6px;">
-                            <button type="button" class="btn" style="padding: 8px 12px; font-size:0.85rem; width:100%; border:none; border-radius:6px; background:#25D366; color:#fff; font-weight:600; cursor:pointer;" onclick="orderViaWhatsApp({ title: 'Emerald Drop Earrings', price: 6499 })"><i class="fab fa-whatsapp"></i> Order on WhatsApp</button>
-                            <button type="button" class="btn" style="padding: 8px 12px; font-size:0.85rem; width:100%; border:none; border-radius:6px; background:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888); color:#fff; font-weight:600; cursor:pointer;" onclick="orderViaInstagram({ title: 'Emerald Drop Earrings', price: 6499 })"><i class="fab fa-instagram"></i> Order on Instagram</button>
-                        </div>
-                    </div>
-                    <div class="carousel-card">
-                        <img src="https://images.unsplash.com/photo-1611591437281-460bfbe1220a?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80" alt="Bangles">
-                        <h3 style="margin-top:15px; font-size:1.1rem;">Gold Plated Bangles</h3>
-                        <p style="color:#666; margin-top:5px; margin-bottom:15px;">₹8,999</p>
-                        <div style="display:flex; flex-direction:column; gap:6px;">
-                            <button type="button" class="btn" style="padding: 8px 12px; font-size:0.85rem; width:100%; border:none; border-radius:6px; background:#25D366; color:#fff; font-weight:600; cursor:pointer;" onclick="orderViaWhatsApp({ title: 'Gold Plated Bangles', price: 8999 })"><i class="fab fa-whatsapp"></i> Order on WhatsApp</button>
-                            <button type="button" class="btn" style="padding: 8px 12px; font-size:0.85rem; width:100%; border:none; border-radius:6px; background:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888); color:#fff; font-weight:600; cursor:pointer;" onclick="orderViaInstagram({ title: 'Gold Plated Bangles', price: 8999 })"><i class="fab fa-instagram"></i> Order on Instagram</button>
-                        </div>
-                    </div>
-                    <div class="carousel-card">
-                        <img src="https://images.unsplash.com/photo-1605100804763-247f67b2548e?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80" alt="Rings">
-                        <h3 style="margin-top:15px; font-size:1.1rem;">Emerald Solitaire Ring</h3>
-                        <p style="color:#666; margin-top:5px; margin-bottom:15px;">₹12,499</p>
-                        <div style="display:flex; flex-direction:column; gap:6px;">
-                            <button type="button" class="btn" style="padding: 8px 12px; font-size:0.85rem; width:100%; border:none; border-radius:6px; background:#25D366; color:#fff; font-weight:600; cursor:pointer;" onclick="orderViaWhatsApp({ title: 'Emerald Solitaire Ring', price: 12499 })"><i class="fab fa-whatsapp"></i> Order on WhatsApp</button>
-                            <button type="button" class="btn" style="padding: 8px 12px; font-size:0.85rem; width:100%; border:none; border-radius:6px; background:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888); color:#fff; font-weight:600; cursor:pointer;" onclick="orderViaInstagram({ title: 'Emerald Solitaire Ring', price: 12499 })"><i class="fab fa-instagram"></i> Order on Instagram</button>
-                        </div>
-                    </div>
-                    <div class="carousel-card">
-                        <img src="https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80" alt="Bracelet">
-                        <h3 style="margin-top:15px; font-size:1.1rem;">Delicate Gold Bracelet</h3>
-                        <p style="color:#666; margin-top:5px; margin-bottom:15px;">₹7,499</p>
-                        <div style="display:flex; flex-direction:column; gap:6px;">
-                            <button type="button" class="btn" style="padding: 8px 12px; font-size:0.85rem; width:100%; border:none; border-radius:6px; background:#25D366; color:#fff; font-weight:600; cursor:pointer;" onclick="orderViaWhatsApp({ title: 'Delicate Gold Bracelet', price: 7499 })"><i class="fab fa-whatsapp"></i> Order on WhatsApp</button>
-                            <button type="button" class="btn" style="padding: 8px 12px; font-size:0.85rem; width:100%; border:none; border-radius:6px; background:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888); color:#fff; font-weight:600; cursor:pointer;" onclick="orderViaInstagram({ title: 'Delicate Gold Bracelet', price: 7499 })"><i class="fab fa-instagram"></i> Order on Instagram</button>
-                        </div>
-                    </div>
-                </div>
+                <div class="carousel-track"></div>
             </div>
         </div>
     </main>

@@ -604,50 +604,90 @@ document.addEventListener('DOMContentLoaded', () => {
     if (window.location.pathname.includes('product.html')) {
         const urlParams = new URLSearchParams(window.location.search);
         const productId = urlParams.get('id');
-        
-        if (productId) {
-            fetch(API_URL)
-                .then(res => res.json())
-                .then(products => {
-                    const product = products.find(p => p.id === productId);
-                    if (product) {
-                        registerZewarProduct(product);
-                        document.querySelector('.pdp-title').innerHTML = product.title;
-                        document.querySelector('.pdp-category').innerHTML = product.category;
-                        document.querySelector('.pdp-price').innerHTML = '₹' + (product.discountPrice || product.price).toLocaleString('en-IN');
-                        document.querySelector('.pdp-description').innerText = product.description || 'No description available.';
-                        
-                        const actionsEl = document.getElementById('pdp-order-actions');
-                        if (actionsEl) {
-                            actionsEl.innerHTML = renderOrderActions(product, false);
-                        }
-                        
-                        // Update AI Stylist Prompts dynamically
-                        const safeTitle = product.title.replace(/'/g, "\\'");
-                        const btnStyle = document.getElementById('prompt-btn-style');
-                        if (btnStyle) btnStyle.setAttribute('onclick', `if(window.sendZewarPrompt) window.sendZewarPrompt('How should I style the ${safeTitle}?')`);
-                        
-                        const btnOccasion = document.getElementById('prompt-btn-occasion');
-                        if (btnOccasion) btnOccasion.setAttribute('onclick', `if(window.sendZewarPrompt) window.sendZewarPrompt('What occasions is the ${safeTitle} best for?')`);
-                        
-                        const btnMatch = document.getElementById('prompt-btn-match');
-                        if (btnMatch) btnMatch.setAttribute('onclick', `if(window.sendZewarPrompt) window.sendZewarPrompt('Will the ${safeTitle} match a red saree?')`);
-                        
-                        const images = product.images && product.images.length > 0 ? product.images : [product.image];
-                        const mainImg = document.getElementById('main-product-img');
-                        const thumbContainer = document.querySelector('.pdp-thumbnails');
-                        
-                        mainImg.src = images[0];
-                        
-                        thumbContainer.innerHTML = images.map((img, index) => `
-                            <img src="${img}" class="pdp-thumb ${index === 0 ? 'active' : ''}" onclick="changeMainImage(this)" alt="Thumbnail">
-                        `).join('');
-                    } else {
-                        document.querySelector('.pdp-info').innerHTML = '<h2>Product not found.</h2>';
+
+        fetch(API_URL)
+            .then(res => res.json())
+            .then(products => {
+                if (!Array.isArray(products) || products.length === 0) {
+                    document.querySelector('.pdp-info').innerHTML = '<h2>No products found in inventory.</h2>';
+                    const crossSellSection = document.querySelector('.cross-sell-section');
+                    if (crossSellSection) crossSellSection.style.display = 'none';
+                    return;
+                }
+
+                const product = productId
+                    ? products.find(p => String(p.id) === String(productId))
+                    : (products.find(p => p.stock === undefined || p.stock > 0) || products[0]);
+
+                if (product) {
+                    registerZewarProduct(product);
+                    document.title = `${product.title} | The Zewar Boutique`;
+                    document.querySelector('.pdp-title').innerHTML = product.title;
+                    document.querySelector('.pdp-category').innerHTML = product.category || '';
+                    document.querySelector('.pdp-price').innerHTML = '₹' + (product.discountPrice || product.price).toLocaleString('en-IN');
+                    document.querySelector('.pdp-description').innerText = product.description || 'No description available.';
+
+                    const actionsEl = document.getElementById('pdp-order-actions');
+                    if (actionsEl) {
+                        actionsEl.innerHTML = renderOrderActions(product, false);
                     }
-                })
-                .catch(err => console.error("Could not load PDP data", err));
-        }
+
+                    // Update AI Stylist Prompts dynamically
+                    const safeTitle = product.title.replace(/'/g, "\\'");
+                    const btnStyle = document.getElementById('prompt-btn-style');
+                    if (btnStyle) btnStyle.setAttribute('onclick', `if(window.sendZewarPrompt) window.sendZewarPrompt('How should I style the ${safeTitle}?')`);
+
+                    const btnOccasion = document.getElementById('prompt-btn-occasion');
+                    if (btnOccasion) btnOccasion.setAttribute('onclick', `if(window.sendZewarPrompt) window.sendZewarPrompt('What occasions is the ${safeTitle} best for?')`);
+
+                    const btnMatch = document.getElementById('prompt-btn-match');
+                    if (btnMatch) btnMatch.setAttribute('onclick', `if(window.sendZewarPrompt) window.sendZewarPrompt('Will the ${safeTitle} match a red saree?')`);
+
+                    const images = product.images && product.images.length > 0 ? product.images : [product.image];
+                    const mainImg = document.getElementById('main-product-img');
+                    const thumbContainer = document.querySelector('.pdp-thumbnails');
+
+                    mainImg.src = images[0];
+                    mainImg.alt = product.title;
+
+                    thumbContainer.innerHTML = images.map((img, index) => `
+                        <img src="${img}" class="pdp-thumb ${index === 0 ? 'active' : ''}" onclick="changeMainImage(this)" alt="Thumbnail">
+                    `).join('');
+
+                    // Populate "Complete The Look" from existing inventory (excluding current product)
+                    const crossSellTrack = document.querySelector('#cross-sell-carousel .carousel-track');
+                    const crossSellSection = document.querySelector('.cross-sell-section');
+                    if (crossSellTrack) {
+                        const otherProducts = products.filter(p => String(p.id) !== String(product.id));
+                        const inStockOthers = otherProducts.filter(p => p.stock === undefined || p.stock > 0);
+                        const related = (inStockOthers.length > 0 ? inStockOthers : otherProducts).slice(0, 4);
+
+                        if (related.length === 0) {
+                            if (crossSellSection) crossSellSection.style.display = 'none';
+                        } else {
+                            crossSellTrack.innerHTML = related.map(item => {
+                                registerZewarProduct(item);
+                                const itemImg = (item.images && item.images.length > 0 ? item.images[0] : item.image) || '';
+                                const itemPrice = (item.discountPrice || item.price).toLocaleString('en-IN');
+                                const itemUrl = `product.html?id=${encodeURIComponent(item.id)}`;
+                                return `
+                                    <div class="carousel-card">
+                                        <a href="${itemUrl}" style="display:block; text-decoration:none;">
+                                            <img src="${itemImg}" alt="${item.title}">
+                                            <h3 style="margin-top:15px; font-size:1.1rem; color:var(--primary-color);">${item.title}</h3>
+                                        </a>
+                                        <p style="color:#666; margin-top:5px; margin-bottom:15px;">₹${itemPrice}</p>
+                                        ${renderOrderActions(item, true)}
+                                    </div>
+                                `;
+                            }).join('');
+                        }
+                    }
+                } else {
+                    document.querySelector('.pdp-info').innerHTML = '<h2>Product not found.</h2>';
+                }
+            })
+            .catch(err => console.error("Could not load PDP data", err));
     }
 
 });
