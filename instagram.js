@@ -153,4 +153,91 @@ function startWorker(models, env = process.env) {
     void run();
 }
 
-module.exports = { createJob, metaClient, processJob, startWorker };
+function isInstagramConfigured(env = process.env) {
+    return /^\d+$/.test(env.INSTAGRAM_ACCOUNT_ID || '') &&
+        Boolean(env.INSTAGRAM_ACCESS_TOKEN) &&
+        /^v\d+\.\d+$/.test(env.INSTAGRAM_API_VERSION || '');
+}
+
+function safeHttpsUrl(value) {
+    if (typeof value !== 'string' || !value) return null;
+    try {
+        const parsed = new URL(value);
+        return parsed.protocol === 'https:' ? parsed.href : null;
+    } catch {
+        return null;
+    }
+}
+
+function safeInstagramUrl(value) {
+    const url = safeHttpsUrl(value);
+    return url && /^https:\/\/(www\.)?instagram\.com\//.test(url) ? url : null;
+}
+
+function serializeReel(item) {
+    return {
+        id: String(item.id),
+        caption: typeof item.caption === 'string' ? item.caption : '',
+        mediaUrl: safeHttpsUrl(item.media_url),
+        thumbnailUrl: safeHttpsUrl(item.thumbnail_url),
+        permalink: safeInstagramUrl(item.permalink),
+        timestamp: typeof item.timestamp === 'string' ? item.timestamp : null,
+        username: typeof item.username === 'string' ? item.username : null,
+        likeCount: Number.isFinite(item.like_count) ? item.like_count : null,
+        commentsCount: Number.isFinite(item.comments_count) ? item.comments_count : null
+    };
+}
+
+async function fetchLatestReel(api, account) {
+    const result = await api(account + '/media', {
+        fields: 'id,caption,media_type,media_product_type,media_url,thumbnail_url,permalink,timestamp,username,like_count,comments_count',
+        limit: '25'
+    });
+    const items = Array.isArray(result?.data) ? result.data : [];
+    const reels = items
+        .filter(item => item && item.id && item.media_product_type === 'REELS' && (item.media_url || item.thumbnail_url || item.permalink))
+        .sort((a, b) => (Date.parse(b.timestamp || '') || 0) - (Date.parse(a.timestamp || '') || 0));
+    return reels.length ? serializeReel(reels[0]) : null;
+}
+
+function createLatestReelCache(env = process.env, fetcher = fetch, { ttlMs = 10 * 60 * 1000, errorTtlMs = 60 * 1000 } = {}) {
+    let cached = null;
+    let expiresAt = 0;
+    let lastError = null;
+    let errorUntil = 0;
+    let inflight = null;
+    return async function getLatestReel() {
+        if (!isInstagramConfigured(env)) return { configured: false, reel: null };
+        const now = Date.now();
+        if (cached && now < expiresAt) return cached;
+        if (lastError && now < errorUntil) throw lastError;
+        if (inflight) return inflight;
+        const account = env.INSTAGRAM_ACCOUNT_ID;
+        const token = env.INSTAGRAM_ACCESS_TOKEN;
+        const version = env.INSTAGRAM_API_VERSION;
+        inflight = (async () => {
+            try {
+                const api = metaClient({ version, token }, fetcher);
+                const reel = await fetchLatestReel(api, account);
+                cached = { configured: true, reel };
+                expiresAt = Date.now() + ttlMs;
+                lastError = null;
+                errorUntil = 0;
+                return cached;
+            } catch (error) {
+                if (cached?.reel) {
+                    expiresAt = Date.now() + errorTtlMs;
+                    return cached;
+                }
+                lastError = error;
+                errorUntil = Date.now() + errorTtlMs;
+                throw error;
+            } finally {
+                inflight = null;
+            }
+        })();
+        return inflight;
+    };
+}
+
+module.exports = { createJob, metaClient, processJob, startWorker, isInstagramConfigured, fetchLatestReel, createLatestReelCache };

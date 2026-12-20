@@ -15,7 +15,7 @@ const crypto = require('crypto');
 const Razorpay = require('razorpay');
 const { GoogleGenerativeAI } = require('@google/generative-ai');
 const { installAdminAuth } = require('./admin-auth');
-const { createJob, startWorker } = require('./instagram');
+const { createJob, startWorker, createLatestReelCache } = require('./instagram');
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -192,6 +192,19 @@ async function retryInstagramJob(Model, id) {
         }
     }], { updatePipeline: true });
 }
+
+const getLatestInstagramReel = createLatestReelCache(process.env);
+
+app.get('/api/instagram/latest-reel', async (req, res) => {
+    try {
+        const result = await getLatestInstagramReel();
+        res.set('Cache-Control', result.configured ? 'public, max-age=120' : 'no-store');
+        res.json(result);
+    } catch {
+        res.set('Cache-Control', 'no-store');
+        res.status(503).json({ configured: true, reel: null, message: 'Latest reel is temporarily unavailable.' });
+    }
+});
 
 app.get('/api/admin/instagram', requireAdmin, async (req, res) => {
     const products = await Product.find({ 'instagram.state': { $exists: true } }).select('id instagram').lean();

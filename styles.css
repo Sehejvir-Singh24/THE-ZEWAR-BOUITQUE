@@ -1024,3 +1024,443 @@ ul {
     .auth-input { padding: 14px !important; font-size: 1rem !important; }
     .google-btn { padding: 16px !important; font-size: 1rem !important; }
 }
+
+/* ============================================================
+   Latest Instagram Reel Section (Stitch Design)
+   ============================================================ */
+.instagram-reel-section {
+    background-color: #1F1B13;
+    border-top: 1px solid #4D4635;
+    border-bottom: 1px solid #4D4635;
+    padding: 6rem 0;
+    color: #EAE1D4;
+    font-family: 'Lato', var(--font-body);
+}
+
+.instagram-reel-section[hidden] {
+    display: none !important;
+}
+
+.instagram-reel-container {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 0 2rem;
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 4rem;
+    align-items: center;
+}
+
+.instagram-reel-editorial {
+    grid-column: span 6;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1.5rem;
+}
+
+.instagram-reel-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.35rem 1rem;
+    border-radius: 9999px;
+    background-color: #231F17;
+    border: 1px solid #4D4635;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: #EAE1D4;
+}
+
+.instagram-reel-badge i {
+    color: #F2CA50;
+    font-size: 0.9rem;
+}
+
+.instagram-reel-heading {
+    font-family: 'Cormorant Garamond', var(--font-heading);
+    font-style: italic;
+    font-weight: 600;
+    font-size: 2.5rem;
+    line-height: 1.15;
+    letter-spacing: -0.25px;
+    color: #F2CA50;
+    text-wrap: balance;
+}
+
+.instagram-reel-description {
+    font-family: 'Lato', var(--font-body);
+    font-size: 1rem;
+    line-height: 1.625;
+    letter-spacing: 0.2px;
+    color: #D0C5AF;
+    max-width: 58ch;
+    white-space: pre-line;
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.instagram-reel-callout {
+    width: 100%;
+    background-color: #231F17;
+    border: 1px solid #4D4635;
+    border-radius: 8px;
+    padding: 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.instagram-reel-callout-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+}
+
+.instagram-reel-callout-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: #F2CA50;
+}
+
+.instagram-reel-callout-title {
+    font-family: 'Lato', var(--font-body);
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.35;
+    letter-spacing: 0.2px;
+    color: #EAE1D4;
+}
+
+.instagram-reel-callout-subtitle {
+    font-family: 'Lato', var(--font-body);
+    font-size: 0.875rem;
+    line-height: 1.55;
+    color: #D0C5AF;
+}
+
+.instagram-reel-callout-link {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #F2CA50;
+    transition: opacity 150ms ease-out;
+}
+
+.instagram-reel-callout-link:hover {
+    opacity: 0.8;
+}
+
+.instagram-reel-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+    padding-top: 0.25rem;
+}
+
+.instagram-reel-follow-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    background-color: #231F17;
+    border: 1px solid #4D4635;
+    color: #EAE1D4;
+    padding: 0.9rem 1.5rem;
+    border-radius: 2px;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    transition: border-color 150ms ease-out, color 150ms ease-out;
+}
+
+.instagram-reel-follow-btn i {
+    color: #F2CA50;
+    font-size: 0.95rem;
+}
+
+.instagram-reel-follow-btn:hover {
+    border-color: #D4AF37;
+    color: #F2CA50;
+}
+
+.instagram-reel-follow-btn:focus-visible,
+.instagram-reel-callout-link:focus-visible,
+.instagram-reel-control-btn:focus-visible,
+.instagram-reel-fallback:focus-visible {
+    outline: 2px solid #D4AF37;
+    outline-offset: 2px;
+}
+
+.instagram-reel-player-col {
+    grid-column: span 6;
+    display: flex;
+    justify-content: center;
+}
+
+.instagram-reel-frame {
+    width: 100%;
+    max-width: 340px;
+    border-radius: 20px;
+    overflow: hidden;
+    background-color: #110E07;
+    border: 1px solid #4D4635;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.65);
+}
+
+.instagram-reel-viewport {
+    position: relative;
+    aspect-ratio: 9 / 16;
+    background-color: #110E07;
+}
+
+.instagram-reel-video,
+.instagram-reel-poster-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.instagram-reel-fallback {
+    position: absolute;
+    inset: 0;
+    display: block;
+    background-color: #110E07;
+}
+
+.instagram-reel-fallback[hidden],
+.instagram-reel-video[hidden],
+.instagram-reel-controls[hidden],
+.instagram-reel-stats[hidden],
+.instagram-reel-stat[hidden] {
+    display: none !important;
+}
+
+.instagram-reel-fallback-play {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 60px;
+    height: 60px;
+    border-radius: 9999px;
+    background-color: rgba(17, 14, 7, 0.78);
+    border: 1px solid #D4AF37;
+    color: #F2CA50;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    padding-left: 3px;
+    transition: transform 150ms ease-out, background-color 150ms ease-out;
+}
+
+.instagram-reel-fallback:hover .instagram-reel-fallback-play {
+    transform: translate(-50%, -50%) scale(1.06);
+    background-color: rgba(35, 31, 23, 0.92);
+}
+
+.instagram-reel-top-overlay {
+    position: absolute;
+    inset: 0 0 auto 0;
+    padding: 1rem;
+    background: linear-gradient(to bottom, rgba(17, 14, 7, 0.85), transparent);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    pointer-events: none;
+}
+
+.instagram-reel-profile {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+}
+
+.instagram-reel-avatar {
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    border-radius: 9999px;
+    border: 1px solid #D4AF37;
+    background-color: #231F17;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: #F2CA50;
+}
+
+.instagram-reel-profile-meta {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.instagram-reel-username {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    color: #EAE1D4;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.instagram-reel-submeta {
+    font-family: 'Spline Sans Mono', monospace;
+    font-size: 0.6875rem;
+    color: #D0C5AF;
+}
+
+.instagram-reel-pill {
+    flex-shrink: 0;
+    padding: 0.25rem 0.6rem;
+    border-radius: 9999px;
+    background-color: rgba(35, 31, 23, 0.8);
+    border: 1px solid #4D4635;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: #F2CA50;
+}
+
+.instagram-reel-bottom-overlay {
+    position: absolute;
+    inset: auto 0 0 0;
+    padding: 1rem;
+    background-color: rgba(17, 14, 7, 0.94);
+    border-top: 1px solid #4D4635;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.instagram-reel-overlay-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-width: 0;
+}
+
+.instagram-reel-player-caption {
+    font-family: 'Lato', var(--font-body);
+    font-size: 0.875rem;
+    line-height: 1.45;
+    color: #EAE1D4;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.instagram-reel-stats {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.instagram-reel-stat {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-family: 'Spline Sans Mono', monospace;
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    color: #EAE1D4;
+    transition: color 150ms ease-out;
+}
+
+a.instagram-reel-stat:hover {
+    color: #F2CA50;
+}
+
+.instagram-reel-stat-muted {
+    color: #D0C5AF;
+}
+
+.instagram-reel-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    flex-shrink: 0;
+}
+
+.instagram-reel-control-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 9999px;
+    background-color: rgba(35, 31, 23, 0.9);
+    border: 1px solid #4D4635;
+    color: #EAE1D4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.875rem;
+    cursor: pointer;
+    transition: border-color 150ms ease-out, color 150ms ease-out;
+}
+
+.instagram-reel-control-btn:hover {
+    border-color: #D4AF37;
+    color: #F2CA50;
+}
+
+@media screen and (max-width: 992px) {
+    .instagram-reel-section {
+        padding: 4rem 0;
+    }
+
+    .instagram-reel-container {
+        grid-template-columns: 1fr;
+        gap: 3rem;
+        padding: 0 1.5rem;
+    }
+
+    .instagram-reel-editorial,
+    .instagram-reel-player-col {
+        grid-column: span 1;
+    }
+
+    .instagram-reel-heading {
+        font-size: 2rem;
+    }
+}
+
+@media screen and (max-width: 480px) {
+    .instagram-reel-heading {
+        font-size: 1.75rem;
+    }
+
+    .instagram-reel-callout {
+        padding: 1.25rem;
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .instagram-reel-follow-btn {
+        width: 100%;
+        justify-content: center;
+    }
+}

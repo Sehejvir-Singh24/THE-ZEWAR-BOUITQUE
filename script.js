@@ -690,4 +690,159 @@ document.addEventListener('DOMContentLoaded', () => {
             .catch(err => console.error("Could not load PDP data", err));
     }
 
+    // --- Latest Instagram Reel Section ---
+    const reelSection = document.getElementById('instagram-reel');
+    if (reelSection) {
+        const defaultHandle = (window.ZEWAR_CONTACT && window.ZEWAR_CONTACT.instagramHandle) || 'the_zewar_boutique';
+        const safeHttpsUrl = value => {
+            if (typeof value !== 'string' || !value) return null;
+            try {
+                const parsed = new URL(value);
+                return parsed.protocol === 'https:' ? parsed.href : null;
+            } catch {
+                return null;
+            }
+        };
+        const safeInstagramUrl = value => {
+            const url = safeHttpsUrl(value);
+            return url && /^https:\/\/(www\.)?instagram\.com\//.test(url) ? url : null;
+        };
+        const formatCount = n => {
+            if (n >= 10000) return new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
+            return n.toLocaleString('en-IN');
+        };
+        const formatReelDate = value => {
+            const parsed = Date.parse(value || '');
+            if (!Number.isFinite(parsed)) return 'Fresh from Instagram';
+            return 'Posted ' + new Date(parsed).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+        };
+
+        const video = document.getElementById('zaveri-reel-video');
+        const fallback = document.getElementById('reel-poster-fallback');
+        const posterImg = document.getElementById('reel-poster-img');
+        const controls = document.getElementById('reel-video-controls');
+        const playBtn = document.getElementById('reel-play-btn');
+        const playIcon = document.getElementById('reel-play-icon');
+        const muteBtn = document.getElementById('reel-mute-btn');
+        const muteIcon = document.getElementById('reel-mute-icon');
+
+        const showFallback = (posterUrl, permalinkUrl) => {
+            video.pause();
+            video.removeAttribute('src');
+            video.hidden = true;
+            controls.hidden = true;
+            if (!posterUrl) {
+                reelSection.hidden = true;
+                return;
+            }
+            posterImg.src = posterUrl;
+            fallback.href = permalinkUrl;
+            fallback.hidden = false;
+        };
+
+        const syncPlayButton = () => {
+            const paused = video.paused;
+            playIcon.className = paused ? 'fas fa-play' : 'fas fa-pause';
+            playBtn.setAttribute('aria-label', paused ? 'Play reel' : 'Pause reel');
+        };
+
+        const syncMuteButton = () => {
+            const muted = video.muted;
+            muteIcon.className = muted ? 'fas fa-volume-xmark' : 'fas fa-volume-high';
+            muteBtn.setAttribute('aria-label', muted ? 'Unmute reel' : 'Mute reel');
+        };
+
+        if (playBtn && video) {
+            playBtn.addEventListener('click', () => {
+                if (video.paused) {
+                    const attempt = video.play();
+                    if (attempt && typeof attempt.catch === 'function') attempt.catch(() => syncPlayButton());
+                } else {
+                    video.pause();
+                }
+            });
+            video.addEventListener('play', syncPlayButton);
+            video.addEventListener('pause', syncPlayButton);
+        }
+
+        if (muteBtn && video) {
+            muteBtn.addEventListener('click', () => {
+                video.muted = !video.muted;
+                syncMuteButton();
+            });
+        }
+
+        fetch((window.BACKEND_URL || '') + '/api/instagram/latest-reel')
+            .then(res => (res.ok ? res.json() : null))
+            .then(payload => {
+                const reel = payload && payload.reel;
+                if (!reel) return;
+
+                const mediaUrl = safeHttpsUrl(reel.mediaUrl);
+                const thumbnailUrl = safeHttpsUrl(reel.thumbnailUrl);
+                if (!mediaUrl && !thumbnailUrl) return;
+
+                const cleanHandle = (typeof reel.username === 'string' && /^[a-z0-9._]+$/i.test(reel.username))
+                    ? reel.username
+                    : defaultHandle;
+                const profileUrl = `https://www.instagram.com/${encodeURIComponent(cleanHandle)}/`;
+                const targetUrl = safeInstagramUrl(reel.permalink) || profileUrl;
+                const caption = typeof reel.caption === 'string' ? reel.caption.trim() : '';
+
+                document.getElementById('reel-handle-badge').textContent = '@' + cleanHandle;
+                document.getElementById('reel-player-handle').textContent = cleanHandle;
+                document.getElementById('reel-follow-label').textContent = 'Follow @' + cleanHandle;
+                document.getElementById('reel-follow-link').href = profileUrl;
+                document.getElementById('reel-card-link').href = targetUrl;
+                document.getElementById('reel-card-title').textContent = formatReelDate(reel.timestamp);
+                document.getElementById('reel-card-subtitle').textContent = mediaUrl
+                    ? 'Tap to open in Instagram Reels'
+                    : 'Watch the full reel on Instagram';
+
+                const editorialCaption = document.getElementById('reel-editorial-caption');
+                const playerCaption = document.getElementById('reel-player-caption');
+                if (caption) {
+                    editorialCaption.textContent = caption;
+                    playerCaption.textContent = caption;
+                } else {
+                    playerCaption.hidden = true;
+                }
+
+                const hasLikes = Number.isFinite(reel.likeCount);
+                const hasComments = Number.isFinite(reel.commentsCount);
+                const statsRow = document.getElementById('reel-stats-row');
+                const likeLink = document.getElementById('reel-like-link');
+                const commentStat = document.getElementById('reel-comment-stat');
+                if (hasLikes) {
+                    likeLink.href = targetUrl;
+                    document.getElementById('reel-like-count').textContent = formatCount(reel.likeCount);
+                    likeLink.hidden = false;
+                }
+                if (hasComments) {
+                    document.getElementById('reel-comment-count').textContent = formatCount(reel.commentsCount);
+                    commentStat.hidden = false;
+                }
+                statsRow.hidden = !(hasLikes || hasComments);
+
+                if (mediaUrl) {
+                    fallback.hidden = true;
+                    if (thumbnailUrl) video.poster = thumbnailUrl;
+                    video.muted = true;
+                    syncMuteButton();
+                    video.addEventListener('error', () => showFallback(thumbnailUrl, targetUrl), { once: true });
+                    video.src = mediaUrl;
+                    video.hidden = false;
+                    controls.hidden = false;
+                    syncPlayButton();
+                    const attempt = video.play();
+                    if (attempt && typeof attempt.catch === 'function') attempt.catch(() => syncPlayButton());
+                } else {
+                    showFallback(thumbnailUrl, targetUrl);
+                }
+
+                reelSection.hidden = false;
+            })
+            .catch(() => { /* Keep section hidden when latest reel cannot be fetched. */ });
+    }
+
 });

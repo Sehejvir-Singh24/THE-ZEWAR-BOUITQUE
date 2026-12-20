@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const express = require('express');
 const { installAdminAuth } = require('./admin-auth');
-const { createJob, processJob, metaClient } = require('./instagram');
+const { createJob, processJob, metaClient, fetchLatestReel, createLatestReelCache } = require('./instagram');
 
 const caption = 'Peacock earrings 🦚\nHandcrafted';
 const photo = name => 'https://res.cloudinary.com/zewar/image/upload/v12/' + name + '.png';
@@ -122,4 +122,101 @@ test('product routes save with Instagram disabled, honor opt-out, and never queu
     assert.equal((await request('/api/products/' + products[1].id, 'PUT', { stock: 4, postToInstagram: 'true' })).status, 200);
     assert.equal(products[1].stock, 4);
     assert.equal(products[1].instagram, undefined);
+    const reelRes = await fetch(base + '/api/instagram/latest-reel');
+    assert.equal(reelRes.status, 200);
+    assert.deepEqual(await reelRes.json(), { configured: false, reel: null });
+});
+
+test('fetchLatestReel selects newest REEL and sanitizes URLs and optional counts', async () => {
+    let seen = null;
+    const api = async (path, params) => {
+        seen = { path, params };
+        return {
+            data: [
+                {
+                    id: 'post_1', media_type: 'IMAGE', media_product_type: 'FEED',
+                    media_url: 'https://cdn.example.com/photo.jpg', timestamp: '2026-12-20T12:00:00+0000'
+                },
+                {
+                    id: 'reel_old', media_type: 'VIDEO', media_product_type: 'REELS',
+                    media_url: 'https://cdn.example.com/old.mp4', permalink: 'https://www.instagram.com/reel/old/',
+                    timestamp: '2026-12-18T10:00:00+0000'
+                },
+                {
+                    id: 'reel_new', media_type: 'VIDEO', media_product_type: 'REELS',
+                    caption: 'Royal Emerald Edit',
+                    media_url: 'https://cdn.example.com/new.mp4',
+                    thumbnail_url: 'http://insecure.example.com/thumb.jpg',
+                    permalink: 'https://evil.example.com/reel/new/',
+                    timestamp: '2026-12-19T15:30:00+0000',
+                    username: 'the_zewar_boutique',
+                    like_count: 142
+                }
+            ]
+        };
+    };
+    const reel = await fetchLatestReel(api, '123456');
+    assert.equal(seen.path, '123456/media');
+    assert.match(seen.params.fields, /media_product_type/);
+    assert.deepEqual(reel, {
+        id: 'reel_new',
+        caption: 'Royal Emerald Edit',
+        mediaUrl: 'https://cdn.example.com/new.mp4',
+        thumbnailUrl: null,
+        permalink: null,
+        timestamp: '2026-12-19T15:30:00+0000',
+        username: 'the_zewar_boutique',
+        likeCount: 142,
+        commentsCount: null
+    });
+});
+
+test('createLatestReelCache handles missing config, caching, stale fallback, and error backoff', async () => {
+    const unconfigured = createLatestReelCache({});
+    assert.deepEqual(await unconfigured(), { configured: false, reel: null });
+
+    let calls = 0;
+    let shouldFail = false;
+    const env = {
+        INSTAGRAM_ACCOUNT_ID: '123456',
+        INSTAGRAM_ACCESS_TOKEN: 'IGA_test_token',
+        INSTAGRAM_API_VERSION: 'v25.0'
+    };
+    const fetcher = async () => {
+        calls += 1;
+        if (shouldFail) return new Response(JSON.stringify({ error: { code: 500 } }), { status: 500 });
+        return new Response(JSON.stringify({
+            data: [{
+                id: 'reel_1', media_type: 'VIDEO', media_product_type: 'REELS',
+                media_url: 'https://cdn.example.com/reel.mp4',
+                thumbnail_url: 'https://cdn.example.com/thumb.jpg',
+                permalink: 'https://www.instagram.com/reel/abc/',
+                timestamp: '2026-12-20T10:00:00+0000',
+                username: 'the_zewar_boutique',
+                like_count: 55,
+                comments_count: 4
+            }]
+        }), { status: 200 });
+    };
+    const getReel = createLatestReelCache(env, fetcher, { ttlMs: 10, errorTtlMs: 5000 });
+    const first = await getReel();
+    const second = await getReel();
+    assert.equal(calls, 1);
+    assert.equal(first.configured, true);
+    assert.equal(second.reel.id, 'reel_1');
+
+    await new Promise(r => setTimeout(r, 20));
+    shouldFail = true;
+    const stale = await getReel();
+    assert.equal(calls, 2);
+    assert.equal(stale.reel.id, 'reel_1');
+
+    let failCalls = 0;
+    const failing = createLatestReelCache(env, async () => {
+        failCalls += 1;
+        return new Response(JSON.stringify({ error: { code: 500 } }), { status: 500 });
+    }, { ttlMs: 10, errorTtlMs: 5000 });
+    await assert.rejects(() => failing());
+    await assert.rejects(() => failing());
+    assert.equal(failCalls, 1);
 });

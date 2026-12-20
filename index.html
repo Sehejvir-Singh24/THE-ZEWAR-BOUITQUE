@@ -8,7 +8,7 @@
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Montserrat:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,600&family=Lato:wght@400;700&family=Montserrat:wght@300;400;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Spline+Sans+Mono&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="styles.css">
     <!-- FontAwesome for icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -49,6 +49,93 @@
             <a href="shop.html" class="btn btn-primary">Shop Now</a>
         </div>
     </header>
+
+    <!-- Latest Instagram Reel Section -->
+    <section id="instagram-reel" class="instagram-reel-section" hidden>
+        <div class="instagram-reel-container">
+            <div class="instagram-reel-editorial">
+                <div class="instagram-reel-badge">
+                    <i class="fab fa-instagram" aria-hidden="true"></i>
+                    <span id="reel-handle-badge">@the_zewar_boutique</span>
+                </div>
+
+                <h2 class="instagram-reel-heading">Seen on Instagram: Latest Studio Reel</h2>
+
+                <p id="reel-editorial-caption" class="instagram-reel-description">Experience the movement and sparkle of our newest designs in our latest studio reel.</p>
+
+                <article class="instagram-reel-callout">
+                    <div class="instagram-reel-callout-copy">
+                        <span class="instagram-reel-callout-label">Latest Reel</span>
+                        <h3 id="reel-card-title" class="instagram-reel-callout-title">Fresh from Instagram</h3>
+                        <p id="reel-card-subtitle" class="instagram-reel-callout-subtitle">Watch the full reel on Instagram</p>
+                    </div>
+                    <a id="reel-card-link" href="https://www.instagram.com/the_zewar_boutique/" target="_blank" rel="noopener noreferrer" class="instagram-reel-callout-link">
+                        <span>View</span>
+                        <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                    </a>
+                </article>
+
+                <div class="instagram-reel-actions">
+                    <a id="reel-follow-link" href="https://www.instagram.com/the_zewar_boutique/" target="_blank" rel="noopener noreferrer" class="instagram-reel-follow-btn">
+                        <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                        <span id="reel-follow-label">Follow @the_zewar_boutique</span>
+                    </a>
+                </div>
+            </div>
+
+            <div class="instagram-reel-player-col">
+                <div class="instagram-reel-frame">
+                    <div class="instagram-reel-viewport">
+                        <video id="zaveri-reel-video" class="instagram-reel-video" autoplay muted loop playsinline preload="metadata" hidden></video>
+
+                        <a id="reel-poster-fallback" class="instagram-reel-fallback" href="https://www.instagram.com/the_zewar_boutique/" target="_blank" rel="noopener noreferrer" aria-label="Watch reel on Instagram" hidden>
+                            <img id="reel-poster-img" class="instagram-reel-poster-img" alt="Latest Instagram reel preview">
+                            <span class="instagram-reel-fallback-play" aria-hidden="true">
+                                <i class="fas fa-play"></i>
+                            </span>
+                        </a>
+
+                        <div class="instagram-reel-top-overlay">
+                            <div class="instagram-reel-profile">
+                                <div class="instagram-reel-avatar" aria-hidden="true">ZB</div>
+                                <div class="instagram-reel-profile-meta">
+                                    <span id="reel-player-handle" class="instagram-reel-username">the_zewar_boutique</span>
+                                    <span class="instagram-reel-submeta">Latest Reel</span>
+                                </div>
+                            </div>
+                            <span class="instagram-reel-pill">Reels</span>
+                        </div>
+
+                        <div class="instagram-reel-bottom-overlay">
+                            <div class="instagram-reel-overlay-copy">
+                                <p id="reel-player-caption" class="instagram-reel-player-caption"></p>
+                                <div id="reel-stats-row" class="instagram-reel-stats" hidden>
+                                    <a id="reel-like-link" href="https://www.instagram.com/the_zewar_boutique/" target="_blank" rel="noopener noreferrer" class="instagram-reel-stat" aria-label="View likes on Instagram" hidden>
+                                        <i class="far fa-heart" aria-hidden="true"></i>
+                                        <span id="reel-like-count"></span>
+                                    </a>
+                                    <span id="reel-comment-stat" class="instagram-reel-stat instagram-reel-stat-muted" hidden>
+                                        <i class="far fa-comment" aria-hidden="true"></i>
+                                        <span id="reel-comment-count"></span>
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div id="reel-video-controls" class="instagram-reel-controls" hidden>
+                                <button id="reel-play-btn" type="button" class="instagram-reel-control-btn" aria-label="Pause reel">
+                                    <i id="reel-play-icon" class="fas fa-pause" aria-hidden="true"></i>
+                                </button>
+                                <button id="reel-mute-btn" type="button" class="instagram-reel-control-btn" aria-label="Unmute reel">
+                                    <i id="reel-mute-icon" class="fas fa-volume-xmark" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
     <!-- Featured Collections -->
     <section id="collections" class="collections-section">
         <h2 class="section-title reveal-fade">Our Curated Collections</h2>
