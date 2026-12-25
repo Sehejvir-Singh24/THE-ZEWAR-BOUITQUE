@@ -16,18 +16,21 @@
     </nav>
 
     <main style="max-width:640px; margin: 120px auto 60px; padding: 2.5rem; background:#fff; border-radius:12px; box-shadow:0 10px 30px rgba(0,0,0,0.06); text-align:center;">
-        <h1 style="font-family:'Playfair Display', serif; color:var(--primary-color); margin-bottom:0.75rem;">Order Directly With Us</h1>
+        <h1 style="font-family:'Playfair Display', serif; color:var(--primary-color); margin-bottom:0.75rem;">Checkout via WhatsApp &amp; Instagram</h1>
         <p style="color:#666; line-height:1.6; margin-bottom:2rem;">
-            Pick any piece from our collection and tap <strong>Order on WhatsApp</strong> or <strong>Order on Instagram</strong> on the product card or product page — your selected jewellery details will be sent straight to our team to confirm your order.
+            Add your favourite pieces to your cart, then open your cart to tap <strong>Order on WhatsApp</strong> or <strong>Order on Instagram</strong> — your full cart list, product links, and total bill will be sent directly to our team.
         </p>
 
         <div style="display:flex; flex-direction:column; gap:12px; max-width:360px; margin:0 auto 1.5rem;">
-            <a href="https://wa.me/918800301381?text=Hi%20Zewar%20Boutique!%20I%20would%20like%20to%20place%20an%20order." target="_blank" rel="noopener" class="btn" style="padding:14px 20px; border-radius:6px; background:#25D366; color:#fff; font-weight:600; text-decoration:none; display:flex; align-items:center; justify-content:center; gap:8px;">
-                <i class="fab fa-whatsapp"></i> Message on WhatsApp
-            </a>
-            <a href="https://ig.me/m/the_zewar_boutique" target="_blank" rel="noopener" class="btn" style="padding:14px 20px; border-radius:6px; background:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888); color:#fff; font-weight:600; text-decoration:none; display:flex; align-items:center; justify-content:center; gap:8px;">
-                <i class="fab fa-instagram"></i> Message on Instagram
-            </a>
+            <button type="button" onclick="if(window.orderCartViaWhatsApp) window.orderCartViaWhatsApp()" class="btn" style="padding:14px 20px; border:none; border-radius:6px; background:#25D366; color:#fff; font-weight:600; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;">
+                <i class="fab fa-whatsapp"></i> Send Cart on WhatsApp
+            </button>
+            <button type="button" onclick="if(window.orderCartViaInstagram) window.orderCartViaInstagram()" class="btn" style="padding:14px 20px; border:none; border-radius:6px; background:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888); color:#fff; font-weight:600; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;">
+                <i class="fab fa-instagram"></i> Send Cart on Instagram
+            </button>
+            <button type="button" onclick="if(window.openCart) window.openCart()" class="btn btn-outline" style="padding:14px 20px; border-radius:6px; border:1px solid var(--primary-color); color:var(--primary-color); background:transparent; font-weight:600; cursor:pointer;">
+                <i class="fas fa-shopping-cart"></i> View Your Cart
+            </button>
             <a href="shop.html" class="btn btn-primary" style="padding:14px 20px; border-radius:6px; text-decoration:none;">
                 Browse All Jewellery
             </a>
@@ -35,6 +38,7 @@
     </main>
 
     <script src="config.js"></script>
+    <script src="script.js"></script>
     <link rel="stylesheet" href="chat-widget.css">
     <script src="chat-widget.js"></script>
 </body>
